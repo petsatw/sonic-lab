@@ -6,6 +6,6 @@ Sonic Laboratory is a place to invent instruments and write music by ear. Try a 
 
 We want writing a whole score to feel as natural as making up those first three notes.
 
-[![Watch Three Note Parade, a 48-second film about Pip and the band](trailer/Parade.png)](trailer/Three-Note-Parade.mp4)
+https://github.com/user-attachments/assets/511a4f18-15a1-4b90-803f-21afc64bbf5b
 
-[Watch Three Note Parade · 48 seconds](https://github.com/petsatw/sonic-lab/raw/refs/heads/main/trailer/Three-Note-Parade.mp4)
+[Download Three Note Parade · 1:02](https://github.com/petsatw/sonic-lab/raw/refs/heads/main/trailer/Three-Note-Parade.mp4)

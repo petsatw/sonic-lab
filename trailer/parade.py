@@ -3,7 +3,8 @@
 from PIL import Image, ImageDraw, ImageFont
 from math import sin, cos, pi, exp
 from functools import lru_cache
-import subprocess, sys
+import subprocess
+import sys
 
 S, FPS = 2, 24
 ink, paper, gold = "#17273E", "#FFF4D8", "#FFBE26"
@@ -84,10 +85,11 @@ def note(x, y, s, c, edge=ink):
     dot(x, y, 22 * s, c, edge, 4 * s, 17 * s)
 
 
-def bird(x, y, s=1, coat=gold, hat=red, eye=True):
+def bird(x, y, s=1, coat=gold, hat=red, eye=True, flying=False):
     # The feet alternate in contact with the ground. The head lags the step.
     ph = tau * t
-    y -= s * abs(sin(ph)) * 16
+    if not flying:
+        y -= s * abs(sin(ph)) * 16
 
     def pt(u, v):
         return (x + u * s, y + v * s)
@@ -105,7 +107,10 @@ def bird(x, y, s=1, coat=gold, hat=red, eye=True):
         u = 24 * k
         v = u + k * 30 * cos(ph)
         h = 15 * abs(sin(ph)) - max(0, 32 * k * sin(ph))
-        pen([(u, -57), (v, h), (v + 25, h - 2)], w=9)
+        if flying:
+            pen([(u, -58), (u - 21, -14), (u + 2, -16)], w=9)
+        else:
+            pen([(u, -57), (v, h), (v + 25, h - 2)], w=9)
     shape([(-66, -105), (-158, -146), (-144, -95), (-163, -95), (-91, -57)], hat)
     oval(0, -119, 105, 96, coat)
     oval(26, -175, 85, 86, coat)
@@ -120,20 +125,26 @@ def bird(x, y, s=1, coat=gold, hat=red, eye=True):
     else:
         pen([(36, -188), (49, -194), (63, -188)], w=5)
     oval(9, -156, 17, 11, red, None)
-    flap = 13 * sin(ph - 0.17)
+    flap = 13 * sin(ph - 0.17) if not flying else -45 + 89 * sin(5 * ph)
     shape(
         [
             (-6, -115),
-            (-61, -145),
+            (-61, -145 + (flap * 0.52 if flying else 0)),
             (-123, -136 + flap),
             (-88, -84 + flap),
-            (-42, -72),
+            (-42, -72 + (flap * 0.44 if flying else 0)),
             (-14, -82),
         ],
         "#F98A2B",
     )
     for i in range(2):
-        pen([(-95 + i * 18, -116 + flap), (-70 + i * 18, -99 + flap)], w=4)
+        pen(
+            [
+                (-95 + i * 18, -116 + flap),
+                (-70 + i * 18, -99 + flap * (0.68 if flying else 1)),
+            ],
+            w=4,
+        )
     tilt = sin(ph - 0.8) * 6
     shape([(-46, -245), (-36 + tilt, -313), (40 + tilt, -309), (59, -239)], hat)
     pen([(-40, -268), (50, -263)], paper, 10)
@@ -277,7 +288,9 @@ def tar(x, y, s):
 
 
 def ice(x, y, s):
-    p = lambda a, b: (x + a * s, y + b * s)
+    def p(a, b):
+        return (x + a * s, y + b * s)
+
     poly(
         [
             p(-190, -50),

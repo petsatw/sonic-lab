@@ -1,0 +1,5 @@
+.DS_Store
+node_modules/
+.private/
+*.log
+__pycache__/

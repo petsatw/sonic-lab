@@ -1,0 +1,27 @@
+{
+  "format": "sonic.plasma.field02.v1",
+  "name": "Salt Embers 3",
+  "patch": {
+    "id": 17,
+    "source": [
+      18,
+      20,
+      20,
+      19
+    ],
+    "amount": [
+      50,
+      50,
+      37,
+      50
+    ],
+    "depth": [
+      106,
+      67,
+      82,
+      126
+    ],
+    "odd": 23,
+    "speed": 2
+  }
+}

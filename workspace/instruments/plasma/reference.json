@@ -1,0 +1,7 @@
+{
+  "schema": "performance/1", "id": "salt-embers-3", "duration_s": "30",
+  "layout": ["L","R"],
+  "events": [
+    {"id":"field","instrument":"plasma@1","start_s":"0","duration_s":"30","frequency_hz":22,"peak_linear":1}
+  ]
+}

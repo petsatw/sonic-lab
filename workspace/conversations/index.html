@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Conversations · Sonic Laboratory</title>
+<link rel="stylesheet" href="style.css">
+<main>
+<header>
+<strong><svg width="28" viewBox="0 0 28 22" stroke="currentColor" stroke-width="1.6"><path d="M2 8v6m4-10v14m4-12v10m4-15v20m4-16v12m4-10v8m4-6v4"/></svg>Sonic Laboratory</strong>
+<nav><a href="http://127.0.0.1:8796/" target="_blank">Night Sky ↗</a><a href="http://127.0.0.1:8787/" target="_blank">Instruments ↗</a></nav>
+</header>
+<div class="heading"><h1>Conversations</h1><div class="album">8 pieces &nbsp; / &nbsp; 64 minutes <a href="Conversations.zip" download>Full album ↓</a></div></div>
+<div class="layout">
+<aside><div id="list"></div></aside>
+<div class="stage">
+<article>
+<canvas id="mist" aria-hidden="true"></canvas>
+<div class="copy"><small id="number">Night Sky &nbsp; / &nbsp; II</small><h2 id="title">Opening the score…</h2><p id="story"></p></div>
+<div class="controls"><button id="play" disabled>▶ Play</button><time id="clock">0:00</time><span>/ 8:00</span><span id="state" role="status"></span><button id="turn">Hear the resolution</button><button id="loop" aria-pressed="false">↻ Loop scene</button></div>
+</article>
+<div class="score">
+<div id="legend"></div>
+<canvas id="lines" tabindex="0" role="slider" aria-label="Position in piece" aria-valuemin="0" aria-valuemax="480"></canvas>
+<div class="scene"><div><strong id="scene"></strong><p id="desc"></p></div><button id="star">☆ Favorite</button></div>
+<div id="scenes"></div>
+</div>
+<div class="panel"><button id="mix" aria-expanded="false">＋ Mix voices &amp; fabric</button><span>Original mix</span><a id="aac" download>M4A ↓</a><a id="wav" download>WAV ↓</a></div>
+<div id="mixer" hidden><div id="sliders"></div><button id="reset">Reset mix</button><span>Levels follow the written dynamics.</span></div>
+</div>
+</div>
+<section>
+<div class="noteshead"><small>Listening notes</small><span id="status" role="status"></span></div>
+<div class="entry"><textarea id="note" aria-label="Listening note" placeholder="What did you hear? Your note will remember this moment and mix." rows="1" maxlength="2800"></textarea><button id="save">Save note</button></div>
+<div id="notes"></div>
+</section>
+<footer>Long Transit &nbsp; −727¢ &nbsp; · &nbsp; Swallowtail &nbsp; / &nbsp; Resolve &nbsp; · &nbsp; 216.84 Hz &nbsp; · &nbsp; +110¢</footer>
+</main>
+<script type="module" src="player.mjs"></script>
+</html>

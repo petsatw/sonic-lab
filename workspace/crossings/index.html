@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Crossings · Sonic Laboratory</title>
+<link rel="stylesheet" href="style.css">
+<main>
+<header><strong><svg width="28" viewBox="0 0 28 22" stroke="currentColor" stroke-width="1.7"><path d="M2 8v6m4-10v14m4-12v10m4-15v20m4-16v12m4-10v8m4-6v4"/></svg>Sonic Laboratory</strong>
+<nav><a href="http://127.0.0.1:8797/" target="_blank">Conversations ↗</a><a href="http://127.0.0.1:8787/" target="_blank">Instruments ↗</a></nav></header>
+<div class="heading"><h1>Crossings</h1><span id="duration"></span><div><button id="blind">Listen blind</button><a id="album" href="Crossings.zip" download>Full album ↓</a></div></div>
+<div class="layout">
+<aside><div id="list"></div></aside>
+<div class="stage">
+<article><canvas id="cover" aria-hidden="true"></canvas>
+<div class="copy"><small id="number"></small><h2 id="title">Opening the score…</h2><p id="theme"></p><div id="colors"></div></div>
+<div class="controls"><button id="play" disabled>▶ Play</button><time id="clock">0:00</time><span id="total">/ 8:00</span><span id="state" role="status"></span><button id="loop" aria-pressed="false">↻ Loop passage</button><button id="star">☆ Favorite piece</button></div>
+</article>
+<div class="score">
+<canvas id="line" role="slider" tabindex="0" aria-label="Playback position" aria-valuemin="0" aria-valuemax="480"></canvas>
+<div id="description"><small id="cast"></small><h3 id="scene"></h3><p id="listen"></p></div>
+<div id="scenes"></div>
+<div class="strip"><button id="prev">‹ Previous</button><button id="next">Next ›</button><button id="arrange" title="Open Montage at this time">Edit in Montage ↗</button><span>Save track</span><a id="aac" download>M4A ↓</a><a id="wav" download>WAV ↓</a></div>
+</div>
+</div>
+</div>
+<section><div class="noteshead"><small>Favorite pieces and timed notes</small><span id="status" role="status"></span></div>
+<div class="entry"><textarea id="note" aria-label="Listening note" placeholder="Mark a moment, a voice, a change you’d like to hear…" rows="1" maxlength="2800"></textarea><button id="save">Save note</button></div>
+<div id="notes"></div></section>
+<footer>Periapsis &nbsp; · &nbsp; Silk Moth &nbsp; / &nbsp; Cedar pipe &nbsp; · &nbsp; Upper voice &nbsp; · &nbsp; Lower voice</footer>
+<dialog id="test">
+<form method="dialog"><button aria-label="Close">×</button></form><small>A blind listen &nbsp; / &nbsp; <span id="count"></span></small><h2 id="mystery">Two moments</h2>
+<p id="question">Two short passages from the same piece. What changes between them? What gives them away?</p>
+<div class="row"><button id="first">▶ A</button><button id="second">▶ B</button><button id="reveal">Reveal piece</button></div>
+<progress max="1" value="0" id="meter"></progress>
+<div class="row"><button id="keep">Open this passage</button><button id="shuffle">Next pair →</button></div></dialog>
+<audio id="audio" preload="metadata"></audio><audio id="sample" preload="none"></audio>
+</main><script type="module" src="player.mjs"></script>
+</html>

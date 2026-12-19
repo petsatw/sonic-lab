@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Night Sky · Sonic Laboratory</title>
+<link rel="stylesheet" href="sky.css">
+<main>
+<header><strong><svg viewBox="0 0 30 20" width="32" stroke="currentColor" stroke-width="1.5"><path d="M2 8v5m4-9v12m4-15v18m4-14v10m4-12v14m4-11v8m4-6v4"/></svg>Sonic Laboratory</strong>
+<nav><a href="http://127.0.0.1:8795/" target="_blank">Long Transit ↗</a><a href="http://127.0.0.1:8787/#induction" target="_blank">Instruments ↗</a></nav></header>
+<div class="head"><div><small>Six ghost stories &nbsp; / &nbsp; 08′00″</small><h1>Night Sky</h1></div>
+<div class="links">Full suite <a href="Night-Sky.m4a" download>M4A ↓</a> <a href="Night-Sky.wav" download>WAV ↓</a></div></div>
+<div class="layout">
+<div class="stage">
+<article><canvas id="sky" aria-hidden="true"></canvas>
+<div class="copy"><small id="ordinal">Long Transit</small><h2 id="title">Night Sky</h2><div id="voices"></div><p id="story">Loading the score…</p></div>
+<div class="actions"><button id="turn">Hear the resolution</button><button id="star">☆ Favorite</button><a id="print" download>Story WAV ↓</a></div>
+</article>
+<div class="controller"><button id="play" disabled>▶ &nbsp; Play</button><span id="clock">0:00</span><span class="muted">/ 8:00</span><span id="state" role="status"></span><button id="loop" aria-pressed="false">↻ Loop story</button></div>
+<canvas tabindex="0" role="slider" aria-label="Suite position" aria-valuemin="0" aria-valuemax="480" id="line"></canvas>
+<div class="levels" id="levels"></div>
+</div>
+<aside><small>Stories</small><div id="chapters"></div><p id="hint">Each story begins and ends with Periapsis and Silk Moth alone.</p></aside>
+</div>
+<details id="tuning"><summary>Compare the half-step <span>60–110 cents</span></summary>
+<div class="details"><p>One Kamancha phrase, six distances above the same home note. Choose a pitch to play the 11-second comparison. The suite will pause and keep your place.</p><div id="choices"></div><p id="audition" aria-live="polite"></p></div>
+</details>
+<section><div class="noteshead"><small>Listening notes</small><span id="status"></span></div>
+<div class="entry"><textarea rows="1" placeholder="What should linger, change or return?" aria-label="Listening note" id="note" maxlength="2700"></textarea><button id="save">Save note</button></div>
+<div id="notes"></div></section>
+<footer>Resolve &nbsp; · &nbsp; 216.84 Hz &nbsp; / &nbsp; Long Transit &nbsp; −727¢ &nbsp; / &nbsp; Silk Moth &nbsp; Swallowtail</footer>
+</main><script type="module" src="player.mjs"></script>
+</html>

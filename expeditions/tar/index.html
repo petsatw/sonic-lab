@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Tar Mirror · Induction</title>
+<style>
+*{box-sizing:border-box}
+:root{--milk:#f9e8ce;--rust:#ffad6c;--dim:#c0aa95;--edge:#574238}
+body{margin:0;background:#14100f;color:var(--milk);font:15px/1.4 system-ui,sans-serif;min-height:100svh;display:flex;flex-direction:column}
+header,footer{display:flex;align-items:center;padding:clamp(18px,3vh,36px) 4.6vw;gap:2.4vw}
+header{padding-bottom:clamp(16px,2.4vh,30px)}
+.mark{margin-right:auto}
+small,a,button,output{font:500 clamp(11px,1vw,13px) ui-monospace,Menlo,monospace;letter-spacing:.075em;text-transform:uppercase}
+a,small,output{color:var(--dim)}
+a{text-decoration:none;border-bottom:1px solid var(--edge);padding:7px 0}
+a:hover{color:var(--rust)}
+h1{font:400 clamp(38px,4.8vw,84px)/1.02 Georgia,serif;margin:4px 0 0;letter-spacing:-.055em}
+i{font-weight:400}
+.mark small{color:var(--rust);letter-spacing:.25em}
+nav{display:flex;gap:10px}
+button{display:flex;align-items:center;justify-content:center;gap:10px;padding:14px 18px;background:transparent;color:var(--milk);border:1px solid #8b6958;border-radius:4px;cursor:pointer;touch-action:manipulation}
+button:hover{border-color:var(--rust)}
+button:active{transform:translateY(1px)}
+button:first-child{background:var(--rust);color:#211612;border-color:transparent}
+button:first-child:hover{background:#ffc28e}
+svg{width:12px;height:12px;fill:currentColor}
+main{position:relative;flex:1;min-height:330px;background:#231410;overflow:hidden;box-shadow:0 0 0 1px var(--edge)}
+canvas{width:100%;height:100%;display:block;position:absolute;inset:0;touch-action:none;cursor:crosshair;outline-offset:-4px}
+output{position:absolute;pointer-events:none;bottom:5%;left:50%;transform:translateX(-50%);text-align:center;letter-spacing:.15em;color:#e6c19f;width:86%;text-shadow:0 1px 3px #190b08}
+progress{position:absolute;left:0;bottom:0;width:100%;height:2px;appearance:none;border:0;background:transparent;pointer-events:none}
+progress::-webkit-progress-bar{background:transparent}
+progress::-webkit-progress-value{background:var(--rust)}
+footer{justify-content:space-between;align-items:start}
+section{display:flex;flex:1;gap:1.4vw;align-items:center;justify-content:center}
+section+section{border-left:1px solid var(--edge)}
+b{color:var(--rust);font:normal 23px Georgia,serif}
+strong{font-weight:500}
+p{margin:3px 0 0;color:var(--dim);font-size:clamp(12px,1.03vw,15px)}
+@media(max-width:880px){
+section{align-items:flex-start}b{font-size:16px}section+section{padding-left:2vw}button{padding:12px}button small{display:none}body{font-size:14px}
+}
+@media(max-width:665px){
+header{flex-wrap:wrap;gap:12px;padding:14px 5vw}a{order:-1;width:100%;border:0;padding:0}nav{gap:6px}button{padding:12px 10px;letter-spacing:0;gap:6px}h1{font-size:clamp(28px,8.5vw,43px)}
+footer{gap:8px;padding:16px 5vw;flex-direction:column}section{align-items:baseline;gap:10px}section+section{padding:0;border:0}p{display:inline;font-size:13px}b{width:16px;text-align:center}strong{margin-right:8px;font-size:13px}.wide{display:none}output{font-size:10px}
+}
+@media(max-height:510px) and (orientation:landscape){
+header,footer{padding:8px 3vw}main{min-height:215px}.mark small,section p{display:none}h1{font-size:28px}button{padding:8px 14px}output{bottom:2%;font-size:10px}
+}
+label{display:flex;flex-direction:column;gap:4px;width:clamp(135px,14vw,260px)}
+label small{display:flex;justify-content:space-between;font-size:11px}
+#amount{color:var(--rust)}
+input{accent-color:var(--rust);margin:0;width:100%;cursor:ew-resize}
+@media(max-width:750px){label{order:4;flex-direction:row;width:100%;align-items:center;gap:20px}label small{min-width:130px}header{flex-wrap:wrap}}
+@media(max-height:510px) and (orientation:landscape){label{flex-direction:column;width:120px;gap:0;order:0}}
+</style>
+<header>
+<a href="../">← Expeditions</a>
+<div class="mark"><small>Induction</small><h1>Tar <i>Mirror</i></h1></div>
+<label title="Change both pipes in semitones. Use [ and ] or the wheel while playing.">
+<small>Pipes <span id="amount">0 st</span></small>
+<input type="range" min="-12" max="12" step="0.25" value="0" aria-label="Pipe pitch shift in semitones">
+</label>
+<nav>
+<button id="study" aria-label="Play 16 second study"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M1,0L12,6L1,12Z"/></svg><span>Study<span class="wide"> · 16 s</span></span></button>
+<button id="stop"><svg viewBox="0 0 12 12" aria-hidden="true"><rect x="1" y="1" width="10" height="10"/></svg>Stop <small>Esc</small></button>
+</nav>
+</header>
+<main>
+<canvas tabindex="0" aria-label="Play with one finger or click and drag. Use arrow keys to aim. Hold Space to touch. Escape stops all sound."></canvas>
+<output>Touch the oil to begin</output><progress max="16" value="0"></progress>
+</main>
+<footer>
+<section><b>•</b><div><strong>Tap the ridge</strong><p>Let a single drop roll.</p></div></section>
+<section><b>↔</b><div><strong>Sweep across</strong><p>Reverse to throw beads.</p></div></section>
+<section><b>↑</b><div><strong>Pull up and hold</strong><p>Lean toward either pipe.</p></div></section>
+</footer>
+<script type="module" src="./play.mjs"></script>
+</html>

@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Long Transit · Sonic Laboratory</title>
+<style>
+:root{font:15px/1.45 -apple-system,system-ui,sans-serif;color:#e6eded;background:#0b151e;--ice:#9cded8;--gold:#ffca93;--rim:#334854;--soft:#abbdc4;color-scheme:dark}*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:radial-gradient(ellipse 72% 78% at 89% 0%,#1c3944 0%,transparent 80%);padding:0 5vw 42px}
+main{max-width:1280px;margin:auto}header,.row,.title,.choice,.levels,label,#phrases,.bottom{display:flex;align-items:center;gap:12px;flex-wrap:wrap}header,.title,.bottom{justify-content:space-between}header{padding:18px 0;border-bottom:1px solid #33485496;font-size:13px}
+a{color:var(--ice);text-underline-offset:4px}header a{text-decoration:none;color:#c4d5da}header .row{gap:24px}
+.brand{display:flex;align-items:center;gap:12px;letter-spacing:.02em}.brand svg{color:var(--ice)}
+h1{font:400 clamp(42px,5.2vw,75px)/1.1 Georgia,serif;letter-spacing:-.045em;margin:0}h2{font-size:19px;font-weight:500;margin:0}
+.title{padding:clamp(16px,3.1vh,40px) 0}.title p{margin:6px 0 0}.eyebrow,small{font:11px ui-monospace,monospace;letter-spacing:.11em;text-transform:uppercase;color:var(--ice)}
+p,.sub{color:var(--soft);font-size:14px}button,textarea{font:inherit;color:inherit;background:#162631;border:1px solid var(--rim);border-radius:8px;padding:9px 15px;cursor:pointer}
+button:hover{border-color:#92b8bf}button[aria-pressed=true]{background:#233e45;border-color:#63979c;color:var(--ice)}
+.choice{gap:5px}.choice button{display:grid;text-align:left;font-size:15px;gap:3px}.choice button span{font-size:12px;color:#abbfc7}
+section{border:1px solid var(--rim);border-radius:16px;background:#101e29;overflow:hidden}
+#chart{width:100%;height:clamp(180px,30vh,370px);display:block;cursor:crosshair;touch-action:none}
+#phrases{gap:0;border-bottom:1px solid var(--rim);padding:0 4%;background:#152631}
+#phrases button{border:0;border-radius:0;flex:1;background:transparent;color:#bacfd6;padding:13px 6px;font-size:13px}
+#phrases button[aria-pressed=true]{color:var(--gold);box-shadow:inset 0 -2px var(--gold);background:#ffca9309}
+#phrases button:hover{color:white;background:#ffffff08}
+.tools{padding:13px 20px;justify-content:space-between;border-top:1px solid var(--rim)}
+#play,#save{background:var(--ice);color:#102528;border:none;font-weight:550}
+#play{min-width:102px}#clock{font:16px Menlo,monospace}#duration{color:var(--soft);font-size:13px}.levels{gap:22px}
+label{font-size:13px;color:#cfdbdf;gap:9px}input{accent-color:var(--ice);width:clamp(90px,10vw,165px)}#melody{accent-color:var(--gold)}
+output{font:12px Menlo,monospace;width:4ch}#info{min-height:22px;margin:12px 2px}
+.bottom{margin:24px 0 12px}#write{display:flex;gap:10px;align-items:stretch}textarea{flex:1;cursor:text;min-width:0;resize:vertical;background:#0e1b26;min-height:49px}
+#notes button{display:block;width:100%;margin-top:9px;text-align:left;white-space:pre-wrap;overflow-wrap:anywhere}#saved{color:var(--gold);font-size:13px}
+@media(max-width:760px){.choice{display:grid;width:100%;grid-template-columns:1fr 1fr 1fr}.choice button{padding:9px;font-size:14px}.choice button span{font-size:11px}.levels{gap:10px}.levels label{width:100%}input{flex:1}#phrases button{font-size:12px;padding:9px 1px}.tools{padding:10px}.row{gap:8px}body{padding-inline:3vw}#duration{display:none}button{padding:8px 11px}#play{min-width:78px}header .row{gap:10px}}
+#orbitRow{padding:9px 20px}#orbitRow .sub{font-size:13px}#solo,#soloLead{padding:7px 13px;font-size:14px}
+#silkRow{padding:10px 20px;background:#151f2c}#silk{accent-color:#dbbaff;width:clamp(110px,17vw,230px)}
+#wings{display:flex;align-items:center;gap:8px;padding:7px 13px;font-size:14px}
+#wings:before{content:'+'}#wings[aria-pressed=true]:before{content:'✓'}
+#wings[aria-pressed=true]{background:#372e48;color:#e8ceff;border-color:#906baf}
+#silkInfo{font-size:13px;color:#c2bace}.links{font-size:13px}
+@media(max-width:760px){#silkRow{padding:10px}#silkRow label{flex:1}#silk{width:80px}}
+</style>
+<main>
+<header><div class="brand"><svg width="30" height="25" viewBox="0 0 36 30" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M2 13v4m5-9v14m5-18v22m5-16v10m5-15v20m5-17v14m5-9v4"/></svg>Sonic Laboratory</div>
+<div class="row"><a href="http://127.0.0.1:8787/#induction" target="_blank">Instruments ↗</a><a href="http://127.0.0.1:8792/" target="_blank">Under the Salt ↗</a></div></header>
+<div class="title"><div><div class="eyebrow">Voice study &nbsp; / &nbsp; 01</div><h1>Long Transit</h1><p>Periapsis at −727 cents &nbsp;·&nbsp; Kamancha · cantabile</p></div>
+<div class="choice" aria-label="Melody"><button id="Guide">Your voice<span>Original hum</span></button><button id="Trace">Trace<span>Kamancha · sung pitch</span></button><button id="Resolve">Resolve<span>Kamancha · +50¢</span></button></div></div>
+<section>
+<div id="phrases"><button>01 &nbsp; Opening</button><button>02 &nbsp; Ascent</button><button>03 &nbsp; Turn</button><button>04 &nbsp; Return</button></div>
+<canvas id="chart" aria-label="Pitch in hertz by time. Click or drag to seek."></canvas>
+<div class="row tools"><div class="row"><button id="play">▶ Play</button><span id="clock">0:00</span><span id="duration">/ 1:04</span><button id="reset" title="Back to start">↤</button><button id="loop">Loop phrase</button></div>
+<div class="levels"><label>Periapsis <input id="drone" type="range" max="120" value="69"><output id="ds"></output></label><label id="lead"><span>Kamancha</span><input id="melody" type="range" max="120" value="100"><output id="ms"></output></label></div></div>
+<div class="row tools" id="orbitRow">
+<div class="row"><button id="soloLead" aria-pressed="false">Solo Kamancha</button><button id="solo" aria-pressed="false">Solo Periapsis</button><span class="sub">Hold Orbit &nbsp;·&nbsp; Gravity 70% &nbsp; Epoch 50% &nbsp; Moon 97% &nbsp; Reach 50%</span></div>
+<a href="Periapsis.wav" class="links" download>Periapsis.wav ↓</a>
+</div>
+<div class="row tools" id="silkRow">
+<div class="row"><button id="wings" aria-pressed="false">Silk Moth</button><label><input id="silk" aria-label="Silk Moth level" type="range" max="180" value="122"><output id="ss"></output></label></div>
+<span id="silkInfo"></span><a id="silkDownload" class="links" download title="Instrumental trio · Periapsis 69%, Kamancha 100%, Silk Moth 122%"></a>
+</div>
+</section>
+<p id="info" role="status">Loading performance…</p>
+<div class="bottom"><h2>Listening notes</h2><div class="row"><span id="saved"></span><a href="Long-Transit-Trace.wav" download>Duet · Trace.wav ↓</a><a href="Long-Transit-Resolve.wav" download>Duet · Resolve.wav ↓</a></div></div>
+<div id="write"><textarea rows="1" id="note" maxlength="3000" placeholder="Leave a note at this moment…" aria-label="Listening note"></textarea><button id="save">Save note</button></div><div id="notes"></div>
+</main>
+<script type="module" src="desk.mjs"></script>
+</html>

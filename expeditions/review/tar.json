@@ -1,0 +1,24 @@
+[
+  {
+    "before": {
+      "lufs": -22.02,
+      "truePeak": -10.44
+    },
+    "gainDB": 0.02,
+    "after": {
+      "lufs": -22,
+      "truePeak": -10.42
+    }
+  },
+  {
+    "before": {
+      "lufs": -21.11,
+      "truePeak": -5.93
+    },
+    "gainDB": -0.89,
+    "after": {
+      "lufs": -22.01,
+      "truePeak": -6.82
+    }
+  }
+]

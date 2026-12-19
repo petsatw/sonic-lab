@@ -1,0 +1,52 @@
+{
+  "python": "3.12.16",
+  "numpy": "2.3.5",
+  "platform": "Linux",
+  "source_sha256": "aad2db65181ef415158baaeb21738f1a81c21855f539d969ace32eeb7f2a13e2",
+  "seed": 177,
+  "beat_offsets_hz": [
+    0,
+    1,
+    2,
+    5
+  ],
+  "first_two_tunings": [
+    1,
+    1.125,
+    1.5,
+    1.25,
+    1
+  ],
+  "third_steps_in_13_divisions_of_3": [
+    0,
+    1,
+    5,
+    3,
+    0
+  ],
+  "onsets_s": [
+    0,
+    1.48,
+    2.53,
+    4.92,
+    6.42
+  ],
+  "outputs": [
+    {
+      "file": "Beating.wav",
+      "sample_rate_hz": 48000,
+      "channels": 1,
+      "frames": 912000,
+      "peak_dbfs": -16.4782,
+      "sha256": "e8cd6d320ffbb5e91799182a26970d0573e96acf1562c2560efec1bf6d081fcb"
+    },
+    {
+      "file": "Afterimage.wav",
+      "sample_rate_hz": 48000,
+      "channels": 2,
+      "frames": 1728000,
+      "peak_dbfs": -9.9703,
+      "sha256": "e5fd46de980d8a2180e5caeef21de1a28e424efbcd85cc8466d60752a4c7fef2"
+    }
+  ]
+}

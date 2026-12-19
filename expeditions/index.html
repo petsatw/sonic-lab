@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Expeditions · Sonic Laboratory</title>
+<link rel="icon" href="data:,"><link rel="stylesheet" href="folio.css"></head>
+<body>
+<header><a href="./" class="brand"><svg viewBox="0 0 40 26" aria-hidden="true"><path d="M1 13Q10 -8 20 13T39 13 M1 13Q10 34 20 13T39 13 M1 13H39 M6 13Q20 -11 34 13Q20 37 6 13Z"/></svg>Sonic Laboratory</a>
+<nav><a href="#listen">Blind listening</a></nav></header>
+<main>
+<section id="gallery">
+<div class="mast"><div><span class="eyebrow">Independent studies &nbsp; / &nbsp; 01 — 03</span><h1>Expeditions</h1></div>
+<p>Three instruments built from the original ideas, each with a playing technique of its own. Choose a material to begin.</p></div>
+<div id="plates"></div>
+</section>
+<section id="trio">
+<div><span class="eyebrow">Trio &nbsp; / &nbsp; 1 min 12 s</span><h2>Soundings</h2>
+<p>Oil starts the passage. Porcelain enters six seconds in, then the ice begins to give way. All three instruments play a single score.</p></div>
+<div><audio controls preload="none" src="review/soundings.wav" aria-label="Soundings"></audio><a href="review/soundings.wav" download>Download stereo WAV ↓</a></div>
+</section>
+<section id="listen">
+<div class="mast"><div><span class="eyebrow">Listening room &nbsp; / &nbsp; 16 seconds</span><h2>Two takes, one idea</h2></div>
+<p>Switch midphrase to hear the same moment in each edition. The gestures share a shape and loudness is matched. Each instrument follows its own physics.</p></div>
+<div class="panel">
+<div id="tabs" role="group" aria-label="Instrument"></div>
+<div class="deck"><div class="transport"><button id="start">▶ Play</button><button class="side" id="a">A</button><button class="side" id="b">B</button><span id="readout">0.0 / 16 s</span></div>
+<input id="time" type="range" value="0" min="0" max="15.99" step=".01" aria-label="Playback position">
+<div class="timeline"><span>Touch</span><span>Mass</span><span>Motion</span><span>Release</span></div></div>
+<div class="vote"><label for="pref">Which would you play again?</label>
+<select id="pref"><option value="">Choose…</option><option>A</option><option>B</option><option value="both">Both</option><option value="neither">Neither</option></select>
+<input id="comment" maxlength="1600" placeholder="What caught your ear?" aria-label="Listening note">
+<button id="save">Save vote</button><button id="reveal">Reveal</button></div>
+<div class="status"><span id="notice" role="status">Votes stay on this Mac.</span><span id="answer"></span></div></div>
+<details><summary>Saved listens</summary><div id="history"></div></details>
+</section>
+</main>
+<footer><span>Sonic Laboratory &nbsp; / &nbsp; Expeditions</span></footer>
+<script src="plates.js"></script><script src="listening.js"></script>
+</body></html>

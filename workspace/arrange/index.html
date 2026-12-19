@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Under the Salt · Sonic Laboratory</title>
+<link rel="stylesheet" href="style.css">
+<body>
+<header><div class="brand"><svg width="36" height="30" viewBox="0 0 36 30" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M2 13v4m5-9v14m5-18v22m5-16v10m5-15v20m5-17v14m5-9v4"/></svg> Sonic Laboratory <span> / </span> <small>Arrangement</small></div>
+<div class="row"><span id="saved">Opening…</span><button id="guide">How to play</button><button id="export">Export WAV ↗</button></div></header>
+<main>
+<section class="title"><div><h1>Under the Salt</h1><div class="caption" id="description"></div></div><div id="versions" class="switch"></div></section>
+<section id="console">
+<div id="transport" class="row">
+<button class="icon" id="home" title="Return to start" aria-label="Return to start">|◀</button>
+<button class="play" id="play" title="Play or pause (space)" aria-label="Play">▶</button><span id="clock">0:00</span><span class="muted" id="duration">/ 10:00</span>
+<button id="loop" title="Repeat selected passage">⟳ Loop</button><button id="listen">Play selection</button>
+<span class="spacer"></span><div id="message" role="status"></div>
+<label class="level">Volume <input id="volume" type="range" min="0" max="100" value="72"></label>
+<button class="icon" id="minus" aria-label="Zoom out">−</button><button id="fit">Fit</button><button class="icon" id="plus" aria-label="Zoom in">+</button>
+</div>
+<div class="map"><div id="labels"><div class="rulerlabel">INSTRUMENTS</div></div>
+<div id="plot"><canvas id="timeline" aria-label="Arrangement. Click to seek or drag to select a passage"></canvas><div id="line"></div></div></div>
+<div id="navigate"><span>Click to seek · Drag to select</span><input id="pan" type="range" aria-label="Timeline position" min="0" max="0" value="0"><span id="zoom">10 min</span></div>
+</section>
+<div class="below"><div id="select"><select id="track" aria-label="Selected instrument"></select> <input id="start" aria-label="Start time"> <span>→</span> <input id="end" aria-label="End time"> <button id="all">All</button></div>
+<nav id="tabs"></nav><button class="accent" id="perform">● Perform</button></div>
+<div id="panel"></div>
+</main>
+<dialog id="help"><button class="close" aria-label="Close">×</button>
+<h2>Direct the performance</h2>
+<p>Play with the space bar. Switch arrangements while listening to compare the same moment. Click a movement to select it or drag anywhere in a row. Click a row name to focus that instrument. M mutes, S solos.</p>
+<p><b>Direction</b> keeps your exact words with the passage for the next session with your agent. Use its buttons to make an immediate edit. The typed note itself does not run an agent.</p>
+<p><b>Harmony</b> shows the written pitches alongside a live spectrum of the mix. Select a region on the main timeline and loop it to watch a transition.</p>
+<p><b>Dynamics</b> lowers one frequency band when a signal crosses its threshold. The trigger hears the source before mute or solo. Bypass a rule to compare.</p>
+<p><b>Perform</b> opens the chosen instrument. Rehearse first, then record with a short lead-in. The original returns at the end. Gentle replays your gesture with less force and wider spacing near the middle. Keep either take and undo it in History. For the clearest comparison start with Pearl Tide at 0:34–0:55 in Stillwater.</p>
+<p>Versions keep separate histories. Use one tab to edit. Export prints the current mix, including solo and mute, at 48 kHz, 24-bit stereo. Monitor volume has no effect on the file.</p></dialog>
+<dialog id="stage"></dialog><dialog id="bounce"></dialog>
+<script type="module" src="app.mjs"></script>

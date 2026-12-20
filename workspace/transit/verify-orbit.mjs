@@ -1,13 +1,12 @@
 // Verify that the selected lab score has the same sound through the
 // browser worklet as in the exported WAV, before the monitor volume knob.
+import library from '../instruments/library.cjs'
 import fs from 'node:fs'
 import assert from 'node:assert/strict'
 import {fileURLToPath} from 'node:url'
 process.chdir(fileURLToPath(new URL('.',import.meta.url)))
 const dir='../runs/periapsis-riff/compare/'
-const page=fs.readFileSync('../../ideation/bowls/Bowls.html','utf8')
-const core=JSON.parse(page.split('const coreSource=')[1].split(',processorSource=')[0])
-const processor=JSON.parse(page.split(',processorSource=')[1].split(',waveSource=')[0])
+const {core,processor}=library
 const rate=48000
 let Worklet
 Function('AudioWorkletProcessor','sampleRate','registerProcessor',core+processor)(

@@ -1,11 +1,9 @@
 // Slow continuous gestures on the original lab instruments, rendered in isolation.
+import library from '../../instruments/library.cjs'
 import {readFileSync} from 'node:fs'
 const [kind, duration, ...input]=JSON.parse(readFileSync(0,'utf-8'))
 const harp=kind===31
-const family=harp?'induction':'sediment'
-const file=new URL('../../../ideation/'+family+'/voices/'+kind+'.js',import.meta.url)
-let instrument
-Function('register',readFileSync(file,'utf8'))(voice=>instrument=voice)
+const instrument=library.byId(String(kind))
 const sr=24000, n=120, L=new Float32Array(n), R=L.slice(), len=sr*duration
 const lab=instrument.create(sr,197020+duration)
 const x=new Float32Array(2*len)

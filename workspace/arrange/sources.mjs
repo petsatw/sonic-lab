@@ -1,3 +1,4 @@
+import library from '../instruments/library.cjs'
 import fs from 'node:fs'
 import {createHash} from 'node:crypto'
 import {fileURLToPath} from 'node:url'
@@ -11,9 +12,9 @@ export function freeze(){
  fs.mkdirSync(out,{recursive:true})
  for(const path of files){
    fs.mkdirSync(out+'/'+path.split('/')[0],{recursive:true})
-   fs.copyFileSync('../../expeditions/'+path,out+'/'+path)
+   fs.copyFileSync('../instruments/expeditions/'+path,out+'/'+path)
  }
- const code=['bowls/voices/04','tension/voices/20'].map(p=>fs.readFileSync('../../ideation/'+p+'.js','utf8')).join('\n')
+ const code=['04','20'].map(library.source).join('\n')
  fs.writeFileSync(out+'/voices.mjs',"export const voices={}\nfunction register(v){voices[v.id==='04'?'glass':'bow']=v}\n"+code)
  for(const f of ['score.mjs','engine.mjs'])fs.copyFileSync(f,out+'/'+f)
 }

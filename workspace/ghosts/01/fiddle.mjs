@@ -1,10 +1,9 @@
 // The stopping finger leads the bow by a fraction of a beat on each lift.
 // The score specifies pressure and vowel separately from pitch.
-import fs from 'node:fs'
+import library from '../../instruments/library.cjs'
 import {fileURLToPath} from 'node:url'
 process.chdir(fileURLToPath(new URL('.',import.meta.url)))
-let instrument
-Function('register',fs.readFileSync('../../../ideation/tension/voices/20.js','utf8'))(v=>instrument=v)
+const instrument=library.byId('20')
 const root=44*2**(-727/1200)*7.5
 const sr=48000, block=128, length=80*sr
 const m=instrument.create(sr,7141,{guided:true,cantabile:.928})

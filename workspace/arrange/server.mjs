@@ -40,7 +40,7 @@ async function read(req,limit){
  return Buffer.concat(buffers)
 }
 let busy=false
-const server=http.createServer(async(req,res)=>{
+export async function handle(req,res,localPort=port){
  const reply=(body,type='application/json',status=200)=>{
    res.writeHead(status,{'Content-Type':type});res.end(Buffer.isBuffer(body)?body:JSON.stringify(body))
  }
@@ -48,7 +48,7 @@ const server=http.createServer(async(req,res)=>{
    res.setHeader('Cache-Control','no-store')
    res.setHeader('X-Content-Type-Options','nosniff')
    const local=req.headers.host
-   check(local===host||local==='localhost:'+port)
+   check(local==='127.0.0.1:'+localPort||local==='localhost:'+localPort)
    const url=new URL(req.url,'http://'+local),f=url.pathname.slice(1)||'index.html',q=url.searchParams
    const path=folder+'/'+project+'.session',current=()=>fs.existsSync(path)?JSON.parse(fs.readFileSync(path)):{rev:0}
    if(req.method==='GET'){
@@ -118,5 +118,5 @@ const server=http.createServer(async(req,res)=>{
    }
    reply('Missing','text/plain',404)
  }catch(err){console.error(err.message);if(!res.headersSent)reply('Request failed','text/plain',400)}
-})
-server.listen(port,'127.0.0.1',()=>console.log('Soundings at http://'+host))
+}
+if(import.meta.main)http.createServer(handle).listen(port,'127.0.0.1',()=>console.log('Soundings at http://'+host))

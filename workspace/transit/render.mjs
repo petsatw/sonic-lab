@@ -1,11 +1,11 @@
+import library from '../instruments/library.cjs'
 import fs from 'node:fs'
 import {fileURLToPath} from 'node:url'
 process.chdir(fileURLToPath(new URL('.',import.meta.url)))
 const out='../runs/periapsis-riff',sr=48000,block=128,seconds=64
 const phrases=JSON.parse(fs.readFileSync(out+'/line.json'))
 import './orbit.mjs'
-let kamancha
-Function('register',fs.readFileSync('../../ideation/tension/voices/20.js','utf8'))(v=>kamancha=v)
+const kamancha=library.byId('20')
 const clamp=t=>Math.max(0,Math.min(1,t)),sine=Math.sin
 const ease=t=>.5-.5*Math.cos(Math.PI*clamp(t))
 function bow(t,take){

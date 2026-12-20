@@ -1,15 +1,12 @@
 // One uninterrupted Hold Orbit through all six movements.
+import library from '../instruments/library.cjs'
 import fs from 'node:fs'
 import {fileURLToPath} from 'node:url'
-import {createHash} from 'node:crypto'
 import assert from 'node:assert/strict'
 process.chdir(fileURLToPath(new URL('.',import.meta.url)))
 const out='../runs/ghosts/'
 fs.mkdirSync(out,{recursive:true})
-const html=fs.readFileSync('../../ideation/bowls/Bowls.html','utf8')
-const core=JSON.parse(html.split('const coreSource=')[1].split(',processorSource=')[0])
-assert.equal(createHash('sha256').update(core).digest('hex'),JSON.parse(fs.readFileSync('../../ideation/workshop/survey.json')).digest)
-const {Rack,byId,defaults}=Function(core+';return {Rack,byId,defaults}')()
+const {Rack,byId,defaults}=library
 const v=byId('38'), c=v.scenes.find(s=>s.name.toLowerCase()==='long transit').c
 assert.deepEqual(c,[.67,.39,.93,.9])
 const rack=new Rack(48000)

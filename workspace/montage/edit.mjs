@@ -22,9 +22,54 @@ export function slice(c,a,b){
  const start=Math.max(a,c.at),end=Math.min(b,c.at+c.len)
  if(end<=start)return []
  const n=start-c.at
- return [{...c,...(c.take?{start:c.start+n}:{}),at:start,in:c.in+n,offset:c.offset+n,len:end-start}]
+ const part={...c,...(c.take?{start:c.start+n}:{}),at:start,in:c.in+n,offset:c.offset+n,len:end-start}
+ // Keep the original curve's clock only where it is still audible.
+ if(part.head<=part.offset)part.head=0
+ if(part.tail<=part.span-part.offset-part.len)part.tail=0
+ return [part]
 }
 const inRows=(sel,i)=>sel.row===-1||sel.row===i||(Array.isArray(sel.row)&&sel.row.includes(i))
+// A section has its own number even when several sections share one audio file.
+export function numberTakes(pr){
+ for(const row of pr.rows){
+  const seen=new Set()
+  let next=row.clips.reduce((n,c)=>Math.max(n,(c.takeNumber||0)+1),row.nextTake||1)
+  for(const c of row.clips){
+   if(!c.takeNumber||seen.has(c.takeNumber))c.takeNumber=next++
+   seen.add(c.takeNumber)
+  }
+  if(row.clips.length)row.nextTake=next
+ }
+}
+export function takeAt(pr,row,t){
+ const clip=pr.rows[row]?.clips.find(c=>c.at<=t&&t<c.at+c.len)
+ return clip?{row,a:clip.at,b:clip.at+clip.len}:null
+}
+export function canSplit(pr,s){
+ return pr.rows.some((r,i)=>inRows(s,i)&&r.clips.some(c=>
+  (c.at<s.a&&s.a<c.at+c.len)||(c.at<s.b&&s.b<c.at+c.len)))
+}
+export function deleteTracks(pr,row,pos){
+ const selected=new Set(Array.isArray(row)?row:[row])
+ if(!selected.size||[...selected].some(i=>!Number.isInteger(i)||!pr.rows[i]))throw Error('Select individual tracks to delete.')
+ pr.rows=pr.rows.filter((_,i)=>!selected.has(i))
+ return {row:-1,a:pos,b:pos}
+}
+// Move the saved entry, keeping its key so passage links work again after restore.
+export function trashEntry(session,key){
+ const kind=Object.hasOwn(session.projects,key)?'projects':'passages'
+ if(!Object.hasOwn(session[kind],key)||Object.hasOwn(session.trash??{},key))throw Error('Saved item unavailable.')
+ session.trash??={}
+ session.trash[key]={kind,item:session[kind][key]}
+ delete session[kind][key]
+}
+export function restoreEntry(session,key){
+ if(!Object.hasOwn(session.trash??{},key)||Object.hasOwn(session.projects,key)||Object.hasOwn(session.passages,key))throw Error('Cannot restore this item.')
+ const {kind,item}=session.trash[key]
+ if(kind!=='projects'&&kind!=='passages')throw Error('Unknown saved item.')
+ session[kind][key]=item
+ delete session.trash[key]
+}
 export function split(pr,s){
  pr.rows.forEach((r,i)=>{
   if(inRows(s,i)) r.clips=r.clips.flatMap(c=>[...slice(c,0,s.a),...slice(c,s.a,s.b),...slice(c,s.b,pr.length)])
@@ -119,6 +164,32 @@ export function layer(pr,buffer,t){
  return {row:indexes.length===1?indexes[0]:indexes,a:t,b:end}
 }
 
+// The two distances outside this clip retain the phase of any inherited fades.
+// Replacing one edge must never re-anchor the curve on the opposite edge.
+export function takeSettings(c){
+ return {
+  gain:c.gain,
+  head:clamp(c.head-c.offset,0,c.len),
+  tail:clamp(c.tail-(c.span-c.offset-c.len),0,c.len)
+ }
+}
+export function setTakeSettings(c,{gain,head,tail}){
+ if(gain!=null)c.gain=clamp(gain,-80,24)
+ if(head==null&&tail==null)return
+ const left=c.offset,right=c.span-c.len-left
+ if(head!=null)c.head=clamp(Math.round(head),0,c.len)
+ if(tail!=null)c.tail=clamp(Math.round(tail),0,c.len)
+ // A reset only removes the curve. A new fade starts at this take's own edge.
+ c.offset=head>0?0:left
+ c.span=c.len+c.offset+(tail>0?0:right)
+}
+function ramp(distance,length){
+ return !length||distance>=length?1:.5-.5*Math.cos(Math.PI*distance/length)
+}
+export function fadeAt(c,frame){
+ const u=c.offset+frame
+ return ramp(u,c.head)*ramp(c.span-1-u,c.tail)
+}
 export function adjust(pr,s,db,fadeIn,fadeOut){
  split(pr,s)
  let hits=0
@@ -126,22 +197,50 @@ export function adjust(pr,s,db,fadeIn,fadeOut){
   if(!inRows(s,i))return
   for(const c of r.clips){
    if(c.at<s.a||c.at+c.len>s.b)continue
-   c.gain=clamp(c.gain+db,-80,24)
-   if(fadeIn!=null||fadeOut!=null){
-    c.offset=0;c.span=c.len
-    c.head=Math.min(c.len,fadeIn??0);c.tail=Math.min(c.len,fadeOut??0)
-   }
+   setTakeSettings(c,{gain:c.gain+db,head:fadeIn,tail:fadeOut})
    hits++
   }
  })
  if(!hits)throw Error('Select music first.')
 }
+// An overlap becomes a layer immediately below its source. Every lane stays
+// independently selectable and valid for playback, export and live editing.
+export function moveSelection(pr,s,to){
+ if(s.row===-1||s.b<=s.a||!Number.isInteger(to)||to<0)throw Error('Select a range on one or more instruments.')
+ if(to===s.a)return s
+ const pieces=pr.rows.map((r,i)=>inRows(s,i)?r.clips.flatMap(c=>{
+  const [part]=slice(c,s.a,s.b)
+  if(!part)return []
+  if(part.len!==c.len)delete part.takeNumber
+  part.at+=to-s.a
+  return [part]
+ }):[])
+ if(!pieces.some(cs=>cs.length))throw Error('No music in that selection.')
+ remove(pr,s)
+ const rows=[],indexes=[]
+ pr.rows.forEach((source,i)=>{
+  rows.push(source)
+  if(!inRows(s,i))return
+  const clips=pieces[i]
+  let dest=source
+  if(clips.some(c=>source.clips.some(d=>d.at<c.at+c.len&&c.at<d.at+d.len))){
+   // Reserve the split remainder's number before numbering the moved excerpt.
+   numberTakes({rows:[source]})
+   dest={...source,trackId:crypto.randomUUID(),clips:[]}
+   rows.push(dest)
+  }
+  dest.clips.push(...clips)
+  dest.clips.sort((a,b)=>a.at-b.at)
+  indexes.push(rows.length-1)
+ })
+ pr.rows=rows
+ const b=to+s.b-s.a
+ pr.length=Math.max(pr.length,b)
+ return {row:indexes.length===1?indexes[0]:indexes,a:to,b}
+}
 export function move(pr,row,index,to){
- const r=pr.rows[row],c=r.clips[index]
- if(r.clips.some(d=>d!==c&&d.at<to+c.len&&d.at+d.len>to))throw Error('Clips would overlap. Use Layer to add a separate track.')
- c.at=to;r.clips.sort((a,b)=>a.at-b.at)
- pr.length=Math.max(pr.length,to+c.len)
- return {row,a:to,b:to+c.len}
+ const c=pr.rows[row].clips[index]
+ return moveSelection(pr,{row,a:c.at,b:c.at+c.len},to)
 }
 
 // A stereo edit can be expanded after its source finishes verification.
@@ -252,4 +351,19 @@ export function punch(pr,s,take,frames){
  r.clips.push(...clips);r.clips.sort((a,b)=>a.at-b.at)
  r.mute=false
  return {...s,b}
+}
+
+// Timeline coordinates stay in sample frames in both editors. Keep the time
+// under the pointer fixed when zooming, including at either edge of a piece.
+export function zoomWindow(start,width,length,factor,anchor){
+ const span=clamp(Math.round(width*factor),Math.min(round(.1),length),length)
+ const pin=clamp(anchor,start,start+width)
+ return {view:clamp(Math.round(pin-(pin-start)*span/width),0,length-span),span}
+}
+export function extendScore(project,seconds){
+ const extra=round(seconds)
+ if(!Number.isFinite(extra)||extra<1||project.length+extra>3600*rate)throw Error('Add a positive duration within the one-hour limit.')
+ const a=project.length
+ project.length+=extra
+ return {row:-1,a,b:Math.min(project.length,a+120*rate)}
 }

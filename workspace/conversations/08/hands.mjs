@@ -1,12 +1,9 @@
+import library from '../../instruments/library.cjs'
 // A felted cello string / a magnet drawing breath through a bank of wires.
 // Use the same hand and wire gestures as in the laboratory.
-import fs from 'node:fs'
 const [kind,pitch,sec,side]=process.argv.slice(2)
 const harp=kind==='harp', key=+pitch, F=44*2**(-727/1200)*7.5
-const path=harp?'induction/voices/31.js':'tension/voices/17.js'
-let instrument
-const bank=harp?'':fs.readFileSync(new URL('../../../ideation/tension/iowa.js',import.meta.url),'utf8')+'\n'
-Function('register',bank+fs.readFileSync(new URL('../../../ideation/'+path,import.meta.url),'utf8'))(v=>instrument=v)
+const instrument=library.byId(harp?'31':'17')
 const sr=24000,n=Math.round(+sec*sr),m=instrument.create(sr,817+Math.floor(key*201))
 const s={c:harp?[1/3,.76,.57,.23]:[.49,.26,.3,.25],
  pitch:harp?F/176:key*F/176,radius:.74,angle:-1.24,rub:0,wet:harp?.43:.26,rate:.34,damp:0,cloth:0}

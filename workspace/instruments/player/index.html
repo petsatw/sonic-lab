@@ -1,0 +1,266 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sonic Laboratory · Instruments</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--ink:#edf1ee;--muted:#9ba8b5;--rule:#2b343e;--hot:#bfe9da;--tint:color-mix(in srgb,var(--hot) 11%,#10151b);font:14px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+body{margin:0;background:#0c1015;color:var(--ink)}
+main{max-width:1670px;margin:auto;padding:0 3vw 30px}
+button,select,input,textarea{font:inherit;color:inherit;accent-color:var(--hot)}
+button,select,textarea,input[type=text],input[type=number]{min-width:0;background:#192029;border:1px solid #303944;border-radius:7px;padding:8px 11px}
+button,select{cursor:pointer;white-space:nowrap;font-weight:500;font-size:13px}
+button:hover,select:hover{background:#232e39;border-color:var(--hot)}
+button:disabled,select:disabled{opacity:.4;cursor:default}
+button.on,.primary{background:var(--hot);border-color:transparent;color:#10151b}
+button.on:hover,.primary:hover{filter:brightness(1.12)}
+button.ghost{background:transparent;border-color:transparent;color:var(--muted)}
+button.ghost:hover{color:white}
+:focus-visible{outline:2px solid var(--hot);outline-offset:2px}
+header,.row,.spread,.group,footer{display:flex;align-items:center;gap:9px}
+.spread,header,footer{justify-content:space-between}
+.group{gap:4px}
+header{height:74px;border-bottom:1px solid var(--rule)}
+.brand{color:inherit;text-decoration:none;font:28px Georgia,serif;letter-spacing:-1px}
+.brand svg{margin-right:5px;color:var(--hot)}
+.tag,small,output,.key,.num,#clock{font:11px/1.45 ui-monospace,monospace;letter-spacing:.055em;color:var(--muted)}
+.tag{text-transform:uppercase;letter-spacing:.16em;font-weight:600}
+header .tag{margin-left:10px;border-left:1px solid var(--rule);padding-left:20px}
+#level{width:88px}
+#notice{font-size:12px;color:var(--hot)}
+.grid{display:grid;grid-template-columns:clamp(174px,16vw,246px) minmax(0,1fr) clamp(273px,23vw,370px)}
+aside{padding:22px 17px 15px 0}
+nav{display:grid;gap:4px;margin:14px 0}
+nav button{display:flex;align-items:center;gap:9px;width:100%;text-align:left;white-space:normal;background:none;border:1px solid transparent;padding:6px 7px;color:#c0cad3;font-size:13px}
+nav button.selected{background:var(--tint);border-color:color-mix(in srgb,var(--hot) 34%,transparent);color:var(--ink)}
+nav canvas{width:34px;height:34px;flex-shrink:0}
+nav b{margin-left:auto;color:var(--hot)}
+.num{font-size:10px}
+.stage{background:#10151b;border-inline:1px solid var(--rule);padding:22px 24px 17px;display:flex;flex-direction:column}
+h1,h2,p{margin:0}
+h1{font:clamp(30px,3vw,47px)/1.12 Georgia,serif;letter-spacing:-.035em}
+h2{font:25px Georgia,serif;letter-spacing:-.02em}
+p{color:#acb8c4;font-size:13px;line-height:1.45;margin-top:7px}
+#instrument{width:100%;height:clamp(315px,45vh,570px);min-height:0;flex:1 0 auto;display:block;touch-action:none;cursor:crosshair;user-select:none;-webkit-user-select:none}
+#cue{font-size:13px;color:var(--hot);text-align:center;margin:0 auto 15px;max-width:580px}
+#tech{justify-content:center;flex-wrap:wrap}
+#tech button{flex:1;padding:9px 7px;touch-action:none;user-select:none;-webkit-user-select:none}
+#hand,#cloth{color:#e4d1b9}#hand.on,#cloth.on{color:#10151b}
+.panel{padding:22px 0 16px 22px}
+hr{border:none;border-top:1px solid var(--rule);margin:16px 0}
+.panel .row{flex-wrap:wrap}
+.panel select{max-width:100%;flex:1}
+.slider{display:block;margin-top:13px;line-height:1.2;font-size:13px}
+.slider output{color:var(--hot)}
+.slider small{display:block;letter-spacing:0;font:12px/1.3 -apple-system,BlinkMacSystemFont,sans-serif}
+input[type=range]{width:100%;height:15px;display:block;margin:4px 0;cursor:pointer}
+#mallets{margin-top:10px}
+#mallets button{flex:1;font-size:12px;padding:7px 4px}
+#sliders{display:grid;grid-template-columns:1fr 1fr;gap:0 16px}
+#sliders .slider:last-child{grid-column:1/-1}
+#score{border-block:1px solid var(--rule);padding:16px 0}
+#score .row,footer,.wrap{flex-wrap:wrap}
+#score .tag{margin-right:8px}
+#rec{color:#ffaaa4}
+#rec.on{color:#0b0e12;background:#ffaaa4}
+#strip{width:100%;height:54px;display:block;margin-top:10px;border-radius:5px;background:#121820}
+#clock{min-width:94px;text-align:center}
+.key{color:var(--hot)}
+footer{padding-top:14px}
+dialog{margin:auto;color:inherit;background:#121820;border:1px solid #38424d;padding:24px;width:min(92%,550px);border-radius:14px}
+dialog::backdrop{background:#000a}
+dialog p{margin:14px 0}
+dialog input,textarea{width:100%;margin:10px 0}
+#storage{color:var(--muted);font-size:12px}
+#report{max-width:48ch}
+#rating{margin-top:10px}
+#rating button{flex:1;font-size:12px;padding:7px}
+#marks{width:100%;margin:10px 0}
+#demo{width:100%}
+[hidden]{display:none!important}
+@media(max-width:1140px){
+main{padding:0 18px 22px}.grid{grid-template-columns:165px minmax(0,1fr) 265px}.stage{padding-inline:15px}.panel{padding-left:15px}aside{padding-right:10px}nav button{gap:6px;padding-inline:4px}nav canvas{width:29px;height:29px}.tag{font-size:10px}#tech{gap:4px}#tech button{font-size:12px}.hideSmall{display:none}}
+@media(max-width:940px){
+.grid{grid-template-columns:minmax(0,1fr) 270px}
+aside{grid-column:1/-1;padding:8px 0;display:flex;align-items:center;gap:8px}aside .tag,aside .num{display:none}
+nav{display:flex;overflow-x:auto;margin:0}nav button{width:auto;white-space:nowrap}
+#demo{width:auto}header .tag{display:none}.stage{border-left:0}header{height:60px}#level{width:65px}}
+@media(max-width:700px){
+main{padding-inline:12px}.grid{display:block}.panel{padding:15px 0}.stage{border:0;padding:14px 10px}
+header{flex-wrap:wrap;height:auto;padding-block:9px;gap:6px}.brand{font-size:23px}
+#instrument{height:clamp(246px,72vw,410px)}#cue{font-size:12px}#tech button{flex:1 0 28%}#notice{font-size:11px}
+#score .spread{flex-wrap:wrap}#score .row{gap:5px}#score button,#score select{padding:7px 9px}
+#controls{display:grid;grid-template-columns:1fr 1fr;gap:0 15px}
+#report{width:100%}.panel .slider small{font-size:11px}#silence{padding:6px}footer select{max-width:65vw}}
+
+.primary:hover,button.on:hover{background:var(--hot);color:#10151b}
+#spectrum{width:100%;height:44px;display:block;margin:0 0 9px}
+#axis{display:flex;align-items:center;gap:8px;margin-top:12px}
+#axis select{min-width:0;width:0;padding:5px 6px;font-size:12px}
+#surfaceTitle{font-size:11px;letter-spacing:.04em}
+@media(min-width:941px) and (max-height:900px){
+header{height:57px}
+.grid{grid-template-columns:clamp(175px,16vw,236px) minmax(0,1fr) clamp(287px,25vw,360px)}
+.stage{padding-block:15px 12px}.panel{padding-block:10px}.slider{margin-top:9px}
+.panel input[type=range]{height:13px;margin:4px 0}.panel .slider small{font-size:11px;line-height:1.22}
+#instrument{height:clamp(275px,41vh,430px)}
+h1{font-size:34px}#cue{margin-bottom:10px}
+aside{padding-top:16px}nav{margin:8px 0;gap:2px}
+nav button{padding-block:4px}nav canvas{height:31px;width:31px}
+#spectrum{height:35px}hr{margin:10px 0}
+#score{padding:10px 0}#strip{height:46px}
+#axis{margin-top:8px}
+}
+@media(min-width:941px) and (max-height:790px){
+#controls{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}
+#controls .slider small{font-size:11px}
+#instrument{height:268px}#tech button{padding-block:7px}
+#description{font-size:12px}#cue{font-size:12px}#spectrum{height:31px}
+}
+
+.brand{font-size:24px;white-space:nowrap}
+.brand svg{vertical-align:middle;margin-bottom:3px}
+#families{padding:3px;border:1px solid var(--rule);border-radius:10px;background:#10151b;margin-left:13px}
+#families button{padding:6px 17px;background:none;border-color:transparent;color:var(--muted)}
+#families button.on{color:var(--hot);background:var(--tint);border-color:color-mix(in srgb,var(--hot) 28%,transparent)}
+#tools{margin-top:10px}
+#tools button{flex:1;padding:7px}
+#sliders .slider:nth-child(3){grid-column:1/-1}
+#sliders .slider:nth-child(n+4){grid-column:auto}
+#drone{border-top:1px solid var(--rule);gap:13px;padding:8px 0;color:var(--muted);font-size:12px}
+#drone small{white-space:nowrap}
+#droneLevel{width:80px}
+#seek{flex:1;min-width:65px}
+#salt{min-width:146px}
+#score .spread{flex-wrap:wrap}
+@media(max-width:940px){
+header{height:auto;min-height:60px;padding:9px 0;flex-wrap:wrap}
+#families{margin-left:0}
+#families button{padding:5px 11px}
+.brand{font-size:21px}
+}
+@media(max-width:650px){
+#drone{flex-wrap:wrap;gap:6px}#drone .tag,#drone label{display:none}
+#salt{min-width:auto;font-size:12px}
+#families{width:100%}#families button{flex:1}
+}
+#compare{display:flex;gap:5px;align-items:center;flex-wrap:wrap;margin-top:10px}
+#compare button,#edition{font-size:12px;padding:6px 9px}
+#compare button{flex:1}
+#edition{max-width:100%}
+#compare .tag{font-size:10px}
+#scene{min-width:0}
+#travel{margin-top:12px}
+#travel button,#travel select{padding:7px 8px;font-size:12px;flex:1}
+#tech button,#tools button{white-space:normal;line-height:1.22;overflow-wrap:anywhere}
+#tech button{min-height:38px}
+#tech #bow{flex:1.42}
+#sliders .slider span{letter-spacing:-.01em}
+#sliders .slider .spread{flex-wrap:wrap;gap:1px 4px}
+#sliders .slider:nth-child(3){order:1}
+#families button{padding-inline:12px}
+@media(max-width:1170px){
+  #families{margin-left:0}#families button{padding-inline:8px}
+  header{flex-wrap:wrap;height:auto;padding-block:10px}
+  #notice{font-size:11px}
+}
+@media(max-width:940px){aside{min-width:0}nav{min-width:0}nav button{flex-shrink:0}#demo{flex-shrink:0}}
+@media(max-width:700px){
+  header>.row{width:100%;justify-content:space-between}
+  #families{width:100%;gap:1px}#families button{flex:1;padding:6px 3px;font-size:12px}
+  #notice{margin-right:auto}#level{width:18vw}
+  #tech #bow{flex:1 0 32%}
+  #score .row{max-width:100%}
+}
+</style>
+</head>
+<body>
+<main>
+<header>
+<div class="row wrap">
+<a class="brand" href="/library/">← Library</a>
+<div class="group" id="families" aria-label="Instrument families"><button id="vessels">Vessels</button><button id="tension">Tension</button><button id="sediment">Sediment</button><button id="induction">Induction</button></div>
+</div>
+<div class="row"><span id="notice" role="status">Ready to play</span><input id="level" aria-label="Monitor level" type="range" value="52" min="0" max="100"><button id="silence">Silence</button><button id="help" aria-label="How to play">?</button></div>
+</header>
+<div class="grid">
+<aside><div class="spread"><span class="tag">Instruments</span><small id="total" class="tag"></small></div><nav aria-label="Instruments"></nav>
+<button id="demo">▷&ensp; Play étude</button>
+</aside>
+<section class="stage">
+<div class="spread"><h1 id="title"></h1><div class="group"><button id="prev" aria-label="Previous instrument">←</button><button id="next" aria-label="Next instrument">→</button></div></div>
+<button hidden id="openBasin" class="primary">Play marbles &amp; mallets</button>
+<p id="description"></p>
+<div id="compare" hidden>
+<span class="tag" id="pass">Same phrase</span>
+<button id="bare" title="Light attack, steady bow and slap with no chamber">▷ Dry</button>
+<button id="housed" title="Repeat with this chamber and influence, ignoring Bypass">▷ Chamber</button>
+<select id="edition" aria-label="Sound version"></select>
+</div>
+<canvas id="instrument" tabindex="0" aria-label="Play bowl. Tap to strike, drag to rub, or press A to strike."></canvas>
+<canvas id="spectrum" aria-label="Live spectrum from 50 Hz to 12.8 kHz"></canvas>
+<p id="cue"></p>
+<div class="group" id="tech"><button id="strike" class="primary">Strike</button><button id="slap" hidden>Slap</button><button id="rim">Hold rim</button><button id="side">Hold side</button><button id="bow" hidden>Hold bow</button><button id="hand">Hand</button><button id="cloth">Cloth</button></div>
+</section>
+<section class="panel">
+<div class="spread"><span class="tag">Chamber</span><button id="reset" class="ghost">Reset</button></div>
+<div class="row"><select id="scene" aria-label="Chamber configuration"></select><button id="dry">Bypass</button></div>
+<div id="controls"></div>
+<div id="influence"></div>
+<div id="axis"><button id="xy" title="Drag across the instrument to move two controls at once">XY</button><select id="horizontal" aria-label="Horizontal control"></select><select id="vertical" aria-label="Vertical control"></select></div>
+<hr>
+<div class="spread"><span class="tag" id="toolLabel">Playing</span><output id="hz"></output></div>
+<div class="group" id="mallets"></div>
+<div class="group" id="tools"><button id="light">Pluck</button><button id="heavy">Slap</button><button id="friction">Bow</button></div>
+<div id="sliders"></div>
+<div class="group" id="travel" hidden>
+<button id="trace" title="Sustain and move through the instrument’s path. Pause leaves the current sound held.">▷ Trace path</button>
+<select id="period" aria-label="Time to travel the path"><option value="15">15 seconds</option><option value="45" selected>45 seconds</option><option value="90">90 seconds</option><option value="180">3 minutes</option></select></div>
+</section>
+</div>
+<div id="drone" class="row" hidden>
+<button id="salt" title="Listen alongside the original ten-minute drone">▷ Under the Salt</button><small id="droneClock">0:00</small>
+<input type="range" id="seek" aria-label="Under the Salt position" min="0" value="0" max="600" step=".1">
+<small>10:00</small><span class="tag">22 Hz</span><label class="row">Level <input type="range" aria-label="Drone level" id="droneLevel" min="0" max="100" value="55"></label>
+<small class="hideSmall">Monitor only</small>
+</div>
+<section id="score">
+<div class="spread"><div class="row">
+<span class="tag">Performance</span>
+<button id="rec">● Record</button><button id="play">▶ Play</button><button id="stop">■ Stop</button><button id="loop">Loop</button>
+<button id="layer">+ Layer</button><button id="undo">Undo</button><span id="clock">0.0 / 0.0 s</span>
+</div>
+<div class="row"><button id="drift" title="A slow study with two Sediment instruments and one Induction instrument">Slow Passage</button><button id="duet" title="Glass Orrery with two Tension instruments">Confluence</button><button id="trio" title="Load Still Water, a 42 second trio with an open part">Open trio</button><button id="load">Open</button><input hidden type="file" accept=".json" id="loadFile"><button id="saveScore">Score ↓</button><button id="wav">WAV ↓</button></div></div>
+<canvas id="strip" aria-label="Performance tracks"></canvas>
+</section>
+<footer>
+<div class="row wrap"><select id="saved" aria-label="Saved settings"></select>
+<select id="save" aria-label="Save mix"><option value="">Save mix</option><option value="new">Save as new…</option><option value="update">Save changes</option></select>
+<button id="review">Listening notes</button><button id="backup">Results ↓</button><button id="import">Import results</button><input type="file" accept=".json" id="importFile" hidden><button id="retry" hidden>Sync now</button></div>
+<span id="storage" role="status"></span>
+</footer>
+</main>
+<dialog id="instructions"><div class="spread"><h2>Playing the instruments</h2><button class="close">Done</button></div>
+<p><b>Sediment and Induction</b> Each instrument has three touch modes. Press 1 or 2 for a one-shot, or 3 to sustain as you drag. The bottom two playing sliders move horizontally and vertically. The five buttons under the instrument play two attacks, toggle a sustained gesture, or damp it firmly or softly. Hold B to sustain from the keyboard.</p>
+<p><b>Trace path</b> starts the sustained action and moves across the instrument and back. Choose a time per direction and shape the sound with the upper two sliders. Pause freezes the position and keeps playing. Press the lit Hold button to release. Record captures the actual movement.</p>
+<p><b>Tension · 176 Hz</b> Choose Pluck (or Strike), Slap or Bow with 1, 2 or 3. Tap along the material to sound a single attack. With Bow selected, press and slide along its length. Move vertically for contact depth. A S D F G H J K play eight positions at one pitch. Hold B to bow or use Hold bow while shaping the chamber.</p>
+<p><b>Vessels</b> Tap the metal at different distances from the center. A tap strikes. Drag around the outer lip to sing, or trace a smaller circle along the wall. Start a drag outside the bowl to enter without a strike. A pen also controls pressure.</p>
+<p>Turn on <b>XY</b> or hold Shift and drag across the instrument to change two chamber controls together. Right increases the first, up increases the second. Try it during a sustained stroke. The trace below the bowl shows the live spectrum.</p>
+<p><b>Hold rim</b> and <b>Hold side</b> keep the stick moving while you change settings. Tap again to release. Hold <b>Hand</b> or <b>Cloth</b> to damp. <b>Silence</b> clears all ringing.</p>
+<p><span class="key">A S D F G H J K</span> strike eight points on a bowl. <span class="key">1–4</span> choose mallets. Hold <span class="key">R / E</span> for rim or side, <span class="key">Space / C</span> for hand or cloth. <span class="key">← →</span> change instruments. <span class="key">Esc</span> silences.</p>
+<p>In Tension, Sediment and Induction, Dry and Chamber play the same short phrase at your current force, speed and contact point. Chamber uses the last nonzero influence. Choose a different setting and repeat. The Tension version menu recalls the first designs, including Cedar Mill and Kiln Relay. Heat mirage uses the original Sunspine. Changing version starts a fresh voice.</p>
+<p>Try an étude for a short performance through the three designer settings. Play over it live. Bypass and other controls affect your live instrument. Each recorded part retains its own settings.</p>
+<p>Use <b>Under the Salt</b> to listen with the drone. Its separate transport stays active across all families. Silence pauses it. It stays out of your recordings and WAV exports.</p>
+<p><b>Slow Passage</b> loads a 98-second study for the two new families with room for you to join in. <b>Confluence</b> loads Glass Orrery and two Tension instruments with room for a fourth player. Open trio loads <i>Still Water</i>. Play it, then choose + Layer to record the fourth part. Or record a free phrase up to five minutes, then Stop. Choose an instrument in any family and add a layer for the same duration. Combine up to four parts. Loop carries resonance across the seam. Score preserves gestures and settings. WAV renders a single pass with eight seconds of decay.</p>
+<p>Results and settings are kept separately for each family. Only explicit reviews and saved mixes are kept in results. Save scores separately to keep your playing.</p></dialog>
+<dialog id="naming"><h2>Save a new mix</h2><form id="newForm"><input type="text" id="mixName" maxlength="64" required placeholder="Mix name"><div class="row"><button class="primary">Save</button><button type="button" class="close">Cancel</button></div></form></dialog>
+<dialog id="feedback"><div class="spread"><h2 id="subject"></h2><button class="close">Close</button></div>
+<p>Keep a snapshot of this setting and the reason for your choice. A later review can change your mind.</p>
+<div class="group" id="rating"><button>Pass</button><button>Unsure</button><button>Like</button><button>Favorite</button></div>
+<textarea id="comment" rows="4" maxlength="2000" placeholder="What changed as you played? What would you keep or change?"></textarea>
+<button id="submit" class="primary">Save review</button></dialog>
+<dialog id="replace"><h2>Replace the performance?</h2><p>Download the current score first if you want to keep it.</p><div class="row"><button id="confirm">Replace</button><button class="close">Cancel</button></div></dialog>
+</body>
+</html>

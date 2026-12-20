@@ -1,6 +1,6 @@
 const $=id=>document.getElementById(id)
 const cv=$('chart'),g=cv.getContext('2d'),buttons=[...$('phrases').children]
-const trio=location.port==='8795'
+const trio=location.pathname.startsWith('/transit/')||location.port==='8795'
 const ctx=new AudioContext({sampleRate:48000}),leads=['Trace','Resolve','Guide'],ids=['Periapsis',...leads,...(trio?['Silk-Trace','Silk-Resolve']:[])],buffers={},gains={}
 const fmt=t=>Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0')
 const clamp=(v,l,h)=>Math.min(h,Math.max(l,v))

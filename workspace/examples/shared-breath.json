@@ -1,0 +1,12 @@
+{
+  "command":"fork_arrangement","project":"new","title":"A shared breath","rev":0,
+  "fields":{"breath":[[0,0],[1.5,1],[3,0]]},
+  "steps":[
+    {"type":"perform_phrase","at":0,"voice":2,
+     "phrase":{"seconds":4,"notes":[{"at":0,"dur":3,"hz":216.84,"force":0.6}]},
+     "bind":{"field":"breath","cents":18,"force":1.1}},
+    {"type":"perform_phrase","at":0,"voice":3,
+     "phrase":{"seconds":4,"notes":[{"at":0,"dur":3,"hz":325.26,"force":0.5}]},
+     "bind":{"field":"breath","cents":-9,"force":0.7}}
+  ]
+}

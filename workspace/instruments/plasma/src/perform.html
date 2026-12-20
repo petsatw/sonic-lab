@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Salt Embers 3 · Perform</title>
+<style>
+*{box-sizing:border-box} :root{color-scheme:dark;--ember:#ffb281;--text:#f6f3ed;--mute:#acafbd;--hair:#30333c;--ink:#101216;--panel:#191b22}
+body{margin:0;background:var(--ink);color:var(--text);font:14px/1.5 -apple-system,BlinkMacSystemFont,Arial,sans-serif}
+button,input,select,textarea,a{font:inherit;color:inherit}button,a,select,input,textarea{border:1px solid #393c44;background:#23262d;border-radius:8px;padding:8px 12px}
+button,a,select{cursor:pointer}button:hover,a:hover{border-color:var(--ember)}button:disabled{cursor:default;opacity:.46}
+a{text-decoration:none}strong,h1,h2{font-weight:550;letter-spacing:-.025em;margin:0}
+header,.row,.tools,.parameters,.actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header,.row{justify-content:space-between}header{border-bottom:1px solid var(--hair);padding:13px 3vw;background:#13151b}
+header strong{font-size:17px}header i{color:var(--ember);margin-right:12px;font:20px Georgia}header span{color:var(--mute);margin-left:9px}
+main{display:grid;grid-template-columns:238px minmax(0,1fr);gap:22px;max-width:1400px;padding:24px 3vw;margin:auto}
+section,aside{border:1px solid var(--hair);border-radius:14px;background:var(--panel);min-width:0}section{padding:22px}aside{padding:16px 11px}
+.tag,.time{font:11px ui-monospace,Menlo,monospace;text-transform:uppercase;letter-spacing:.11em;color:var(--ember)}
+aside .tag{display:block;padding:6px 10px 12px;color:var(--mute)}
+aside button{width:100%;display:flex;align-items:center;justify-content:space-between;text-align:left;gap:6px;border:1px solid transparent;background:none;padding:12px 10px;margin:2px 0}
+aside button span{overflow-wrap:anywhere}aside button.active{color:var(--ember);border-color:#7f543e;background:#3d2e28}
+aside .time{color:var(--mute);letter-spacing:0;white-space:nowrap}#savedList{max-height:260px;overflow:auto}
+hr{margin:18px 0;border:none;border-top:1px solid var(--hair)}h1{font-size:clamp(27px,3vw,42px);line-height:1.2;margin:6px 0}
+h2{font-size:19px}p,small{color:var(--mute);margin:5px 0 14px}small{font-size:12px}.tools,.actions{gap:7px}
+.gold{background:var(--ember);border-color:var(--ember);color:#271a12;font-weight:600}.gold:hover{background:#ffd2b4}
+#play{width:100px}#player{display:flex;align-items:center;gap:14px;margin:12px 0 18px}
+input[type=range]{accent-color:var(--ember);min-width:0;padding:0;margin:0;cursor:pointer}#seek{flex:1}#time{white-space:nowrap}
+.parameters{border-block:1px solid var(--hair);padding:14px 0;margin-bottom:19px;gap:18px}
+label{color:var(--mute);font-size:13px;display:flex;align-items:center;gap:6px}input,select,textarea{color:var(--text)}
+label input{width:74px}label select,label input{padding:6px 8px}.tools button{padding:6px 10px;font-size:13px}
+#controls{display:flex;gap:6px;flex-wrap:wrap;margin:12px 0}#controls button{font-size:12px;padding:6px 10px;border-radius:6px}
+#controls button.chosen{background:#f9c09d;color:#241910;border-color:#f9c09d}
+#controls button.written:before{content:'• ';color:#87dbc5}#controls button.chosen:before{color:#231911}
+canvas{width:100%;height:clamp(188px,25vh,320px);display:block;background:#111319;border-radius:10px;cursor:crosshair;touch-action:none}
+.point{justify-content:flex-start;margin:10px 0 0}.point label input{width:91px}#instructions{font-size:12px}
+#name{width:min(300px,100%)}#note{width:100%;display:block;margin:10px 0;resize:vertical}
+#status{font-size:12px;color:#93d6c7}#playState{color:var(--mute);font-size:12px}
+#info{line-height:1.6;padding:0 9px;margin-top:16px}
+@media(max-width:830px){main{grid-template-columns:1fr;padding:10px;gap:12px}section{padding:15px}aside{padding:7px}#examples,#savedList{display:flex;overflow:auto;gap:5px}aside button{flex:none;white-space:nowrap;width:auto;padding:8px}aside .tag,aside hr,#info{display:none}header{padding:10px}header span{display:none}.parameters{gap:10px}#player{gap:8px}#play{width:74px;padding:7px 5px}.time{letter-spacing:0}#playState{width:100%}}
+</style></head>
+<body>
+<header><strong><i>∿</i>Sonic Laboratory <span>/ Plasma · Perform</span></strong><div class="actions"><a href="Plasma.html">Mixer</a><button id="wav">Export WAV</button><button id="score">Export score</button></div></header>
+<main><aside><span class="tag">Performances</span><div id="examples"></div><hr><span class="tag">Saved takes</span><div id="savedList"></div><p id="info"></p></aside>
+<section>
+<div class="tag">Plasma @ 1 &nbsp; / &nbsp; Salt Embers 3</div><h1 id="title"></h1><p id="cue"></p>
+<div id="player"><button class="gold" id="play">▶ Play</button><input type="range" id="seek" aria-label="Position" min="0" step=".01" value="0"><span id="time" class="time"></span><button id="begin" title="Return to start">↤</button></div>
+<div class="parameters">
+<label>Root <input id="root" type="number" min="12" max="96" step=".01"> Hz</label>
+<label>Speed <input id="speed" type="number" min="1" max="12" step=".5"> ×</label>
+<label>Length <input id="duration" type="number" min="5" max="180" step="1"> s</label>
+<span id="playState" role="status"></span></div>
+<div class="row"><h2>Gesture curves</h2><div class="tools"><button id="undo">Undo</button><button id="reset">Reset lane</button><button id="restore">Original</button></div></div>
+<div id="controls"></div><p id="detail"></p>
+<canvas id="graph" aria-label="Editable gesture over time"></canvas>
+<div class="row point"><label>Time <input id="pos" type="number" step=".01" min="0"> s</label><label>Value <input id="value" type="number" step=".01"><span id="unit"></span></label><div class="tools"><button id="insert">Add at playhead</button><button id="remove">Remove point</button></div></div>
+<p id="instructions">Click the curve area to add a point. Drag a point to reshape the gesture. Green dots mark edited lanes.</p>
+<hr>
+<div class="row"><h2>Keep this performance</h2><span id="status" role="status"></span></div>
+<textarea id="note" maxlength="1000" rows="2" placeholder="What did you hear? Include a time if helpful." aria-label="Listening note"></textarea>
+<div class="row"><input id="name" maxlength="64" aria-label="Take name" placeholder="Take name"><button class="gold" id="save">Save new take</button></div>
+</section></main>
+<script>/*SCRIPTS*/</script></body></html>

@@ -2,16 +2,16 @@ import fs from 'node:fs'
 import http from 'node:http'
 import {fileURLToPath} from 'node:url'
 import {randomUUID} from 'node:crypto'
-process.chdir(fileURLToPath(new URL('.',import.meta.url)))
-const root='../runs/crossings/',port=8798,notes=root+'listening.jsonl'
+const dirPath=fileURLToPath(new URL('.',import.meta.url))
+const root=dirPath+'../runs/crossings/',port=8798,notes=root+'listening.jsonl'
 const send=(res,status,data='')=>{res.writeHead(status);res.end(data)}
-http.createServer(async(req,res)=>{
+export async function handle(req,res,portOverride=port){
  const host=req.headers.host
  res.setHeader('Cache-Control','no-store')
  res.setHeader('X-Content-Type-Options','nosniff')
  res.setHeader('Cross-Origin-Resource-Policy','same-origin')
  res.setHeader('X-Frame-Options','DENY')
- if(!['127.0.0.1:'+port,'localhost:'+port].includes(host))return send(res,403)
+ if(!['127.0.0.1:'+portOverride,'localhost:'+portOverride].includes(host))return send(res,403)
  const key=req.url.slice(1)
  try{
    if(key==='notes'){
@@ -28,7 +28,7 @@ http.createServer(async(req,res)=>{
    }
    if(!['GET','HEAD'].includes(req.method))return send(res,405)
    const asset=key||'index.html'
-   const path=['index.html','style.css','player.mjs'].includes(asset)?asset:
+   const path=['index.html','style.css','player.mjs'].includes(asset)?dirPath+asset:
       /^(?:Crossings\.zip|catalog\.json|(?:0[1-9]|1[0-2])\/mix\.(?:wav|m4a))$/.test(asset)?root+asset:null
    if(!path||!fs.existsSync(path))return send(res,404)
    const n=fs.statSync(path).size,r=req.headers.range?.match(/^bytes=(\d+)-(\d*)$/)
@@ -41,4 +41,5 @@ http.createServer(async(req,res)=>{
    const stream=fs.createReadStream(path,{start,end})
    res.on('close',()=>stream.destroy());stream.on('error',()=>res.destroy());stream.pipe(res)
  }catch{send(res,400)}
-}).listen(port,'127.0.0.1',()=>console.log('Crossings at http://127.0.0.1:'+port))
+}
+if(import.meta.main)http.createServer(handle).listen(port,'127.0.0.1',()=>console.log('Crossings at http://127.0.0.1:'+port))

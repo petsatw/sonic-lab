@@ -1,11 +1,9 @@
+import library from '../instruments/library.cjs'
 import {readFileSync} from 'node:fs'
 import {Player} from './live.mjs'
 import {SR,scores,mapRange,changes} from './voicing.mjs'
 import assert from 'node:assert/strict'
-const models={}
-for(const [id,path] of [['11','tension'],['16','tension'],['06','bowls']]){
- Function('register',readFileSync(new URL('../../ideation/'+path+'/voices/'+id+'.js',import.meta.url),'utf8'))(v=>models[id]=v)
-}
+const models=Object.fromEntries(['11','16','06'].map(id=>[id,library.byId(id)]))
 const notes=scores['07/1']
 const row={clips:[{at:0,in:0,p:'07',i:1,len:480*SR}]}
 assert.deepEqual(changes(mapRange(row,0,480*SR)).map(q=>q.at/SR),[0,55,116,134,214,226,296,308,408])

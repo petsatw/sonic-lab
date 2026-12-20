@@ -1,13 +1,8 @@
+import library from '../../instruments/library.cjs'
 // Acoustic originals recorded for the two tape decks of A Copy of a Copy.
-import {readFileSync} from 'node:fs'
 const rate=48000, k=96, root=44*2**(-727/1200)*7.5
-const dir=new URL('../../../ideation/',import.meta.url)
-const voices={}
-for(const [id,path] of [['11','tension'],['16','tension'],['06','bowls'],['38','induction']]){
- Function('register',readFileSync(new URL(path+'/voices/'+id+'.js',dir),'utf8'))(v=>voices[id]=v)
-}
 const {id,ratio,sec,shape,mode}=JSON.parse(process.argv[2])
-const v=voices[id],c=v.scenes[mode].c.slice()
+const v=library.byId(id),c=v.scenes[mode].c.slice()
 const m=v.create(rate,451,{wings:shape,partials:[1,2,3,4,4.5,6,8],weights:[.81,.73,.52,.63,.45,.28,.22],body:.55})
 const s={pitch:root*ratio/v.root,c,rate:.5,rub:0,damp:0,cloth:0,wet:1,angle:0,radius:.5}
 const x=new Float32Array(rate*sec*2),l=new Float32Array(k),r=l.slice()

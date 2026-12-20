@@ -118,3 +118,20 @@ class Stage extends AudioWorkletProcessor{
  }
 }
 registerProcessor('montage-stage',Stage)
+
+import {Instrument} from './live.mjs'
+class Sketch extends AudioWorkletProcessor{
+ constructor(){
+  super()
+  this.port.onmessage=({data:e})=>{
+   if(e.type==='on'&&this.engine?.v.id!==e.patch.id)this.engine=new Instrument(models[e.patch.id])
+   this.engine?.event(e)
+  }
+ }
+ process(_,outputs){
+  const [l,r]=outputs[0]
+  if(this.engine)this.engine.process(l,r,l.length)
+  return true
+ }
+}
+registerProcessor('montage-sketch',Sketch)

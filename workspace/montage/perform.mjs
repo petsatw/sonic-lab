@@ -231,7 +231,7 @@ export async function stage(pr,sel,keep){
   controls()
  }
  async function fetchAudio(rows,start,size){
-  const res=await post('/backing',{project:{...pr,rows},start,size})
+  const res=await post('./backing',{project:{...pr,rows},start,size})
   const data=new Float32Array(await res.arrayBuffer())
   if(data.length!==2*size)throw Error('Incomplete backing audio.')
   return data
@@ -314,7 +314,7 @@ export async function stage(pr,sel,keep){
     cues,events:take.events,title:pr.title,pass:take.no}
    const header=new TextEncoder().encode(JSON.stringify(meta)),n=new Uint8Array(4)
    new DataView(n.buffer).setUint32(0,header.length,true)
-   const res=await fetch('/take',{method:'POST',headers:{'Content-Type':'application/octet-stream'},body:new Blob([n,header,rendered])})
+   const res=await fetch('./take',{method:'POST',headers:{'Content-Type':'application/octet-stream'},body:new Blob([n,header,rendered])})
    const out=await res.json()
    if(!res.ok)throw Error(out.error)
    const peaks=[]

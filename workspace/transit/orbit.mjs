@@ -1,19 +1,11 @@
-// Audition the published lab instruments. Only use the checked local engine
-// and require a match to the worklet bundled in the actual lab page.
+import library from '../instruments/library.cjs'
 import fs from 'node:fs'
 import {fileURLToPath} from 'node:url'
-import {createHash} from 'node:crypto'
 import assert from 'node:assert/strict'
 process.chdir(fileURLToPath(new URL('.',import.meta.url)))
 const out='../runs/periapsis-riff/',dest=out+'compare/'
 fs.mkdirSync(dest,{recursive:true})
-const html=fs.readFileSync('../../ideation/bowls/Bowls.html','utf8')
-const core=JSON.parse(html.split('const coreSource=')[1].split(',processorSource=')[0])
-const hash=createHash('sha256').update(core).digest('hex')
-assert.equal(hash,JSON.parse(fs.readFileSync('../../ideation/workshop/survey.json')).digest)
-const wave=fs.readFileSync('../../ideation/bowls/wav.js','utf8')
-assert(html.includes('waveSource='+JSON.stringify(wave)))
-const lab=Function(core+wave+';return {byId,defaults,readScore,wav}')()
+const lab=library, hash=lab.digest
 const v=lab.byId('38')
 const transit=v.scenes.find(s=>s.name.toLowerCase()==='long transit')
 assert.deepEqual(transit.c,[.67,.39,.93,.9])

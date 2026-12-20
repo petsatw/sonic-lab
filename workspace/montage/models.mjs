@@ -1,5 +1,13 @@
-// The server exposes the three original, unmodified Laboratory sources wrapped as modules.
-import silk from './model-11.mjs'
-import tape from './model-16.mjs'
-import wax from './model-06.mjs'
-export const models={'11':silk,'16':tape,'06':wax}
+import {voices} from '../instruments/models.mjs'
+import {renderLine} from './live.mjs'
+export const models=Object.fromEntries(voices.map(v=>[v.id,v]))
+
+// Keep offline rendering off both the UI and the real-time audio thread.
+if(typeof DedicatedWorkerGlobalScope!=='undefined'&&self instanceof DedicatedWorkerGlobalScope){
+ self.onmessage=({data:{id,doc}})=>{
+  try{
+   const audio=renderLine(models[doc.patch.id],doc)
+   self.postMessage({id,audio},[audio.buffer])
+  }catch(e){self.postMessage({id,error:e.message})}
+ }
+}

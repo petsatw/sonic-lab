@@ -1,9 +1,9 @@
+import library from '../instruments/library.cjs'
 import fs from 'node:fs'
 import {fileURLToPath} from 'node:url'
 process.chdir(fileURLToPath(new URL('.',import.meta.url)))
 const out='../runs/periapsis-riff/',sr=48000,block=128
-let moth
-Function('register',fs.readFileSync('../../ideation/tension/voices/11.js','utf8'))(v=>moth=v)
+const moth=library.byId('11')
 const c=moth.scenes.find(s=>s.name==='Swallowtail').c
 // Source time, contact (%), depth. Read from slider changes at 25 fps.
 const gestures=[

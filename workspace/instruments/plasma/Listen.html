@@ -1,0 +1,90 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Salt Embers 3 · Listening room</title>
+<style>
+*{box-sizing:border-box}body{color-scheme:dark;margin:auto;background:#101216;color:#f7f4ef;font:15px/1.55 -apple-system,BlinkMacSystemFont,Arial,sans-serif;max-width:1150px;padding:24px}
+header,nav,.row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}header{margin-bottom:24px}header strong{font-size:18px;letter-spacing:-.04em}
+a{color:#ffb787;text-decoration:none}a:hover{text-decoration:underline}main{display:grid;grid-template-columns:300px 1fr;gap:22px;align-items:start}section,aside{border:1px solid #373941;border-radius:14px;background:#191b22;padding:20px;min-width:0}
+section{position:sticky;top:18px;padding:clamp(18px,3vw,36px)}aside{padding:10px}
+button,textarea{font:inherit;color:inherit;border-radius:8px;border:1px solid #393c46;background:#24272f;padding:8px 13px;cursor:pointer}
+button:hover{border-color:#f8ae7c}button.active{background:#3b2c26;color:#ffb787;border-color:#74503d}button:disabled{opacity:.5}
+aside button{display:flex;align-items:center;justify-content:space-between;width:100%;background:none;border-color:transparent;text-align:left;font-size:14px;padding:9px}
+small,.eyebrow{font:11px ui-monospace,monospace;color:#afaeb9}h2,.eyebrow{font:11px ui-monospace,monospace;letter-spacing:.12em;text-transform:uppercase;color:#ffb787}h2{margin:16px 10px 8px}
+h1{font-size:clamp(28px,4vw,48px);font-weight:500;letter-spacing:-.04em;line-height:1.1;margin:15px 0}
+p{color:#c0c2cc;margin:12px 0}audio{width:100%;margin:12px 0}#times{display:flex;gap:7px;flex-wrap:wrap}#times button{font-size:13px;padding:6px 9px}
+hr{border:0;border-top:1px solid #34363f;margin:23px 0}
+textarea{cursor:text;background:#101216;resize:vertical;width:100%;margin:12px 0}
+#send{background:#ffb787;color:#281c13;font-weight:600}output{font-size:13px;color:#91d6bd}
+@media(max-width:780px){body{padding:12px}main{display:flex;flex-direction:column;gap:12px}section{position:static;width:100%}aside{width:100%;display:flex;overflow:auto;gap:6px}aside button{white-space:nowrap;width:auto;gap:12px}aside h2{display:none}header{margin-bottom:12px}}
+</style>
+<header><strong>Sonic Laboratory &nbsp; / &nbsp; Plasma</strong><nav><a href="Plasma.html">Mixer</a><a href="Perform.html">Perform</a></nav></header>
+<main><aside id="list"></aside>
+<section><div class="eyebrow">Salt Embers 3 &nbsp; / &nbsp; Listening room</div>
+<h1 id="title"></h1><p id="cue"></p>
+<audio controls preload="metadata" id="audio"></audio>
+<div id="times"></div><p id="notice"></p>
+<hr><div class="row"><strong>Listening note</strong><button id="mark">Mark time</button></div>
+<textarea aria-label="Listening note" rows="3" id="note" maxlength="1000" placeholder="What would you keep or change?"></textarea>
+<div class="row"><button id="send">Save to project</button><output id="status" role="status"></output><a id="download" download>WAV ↓</a></div>
+</section></main>
+<script>
+const tracks=[
+ ['Six-gestures','Six gestures','1:11','The same instrument played six ways. Jump to a moment to compare the gesture with the original.',[[0,'Original'],[12,'Pressure'],[24,'Surface'],[36,'Cluster'],[48,'Reflections'],[60,'Pitch']]],
+ ['low-light','Low Light','1:30','Glass and reed enter around the field. At 0:51 the fifth narrows. Does the bass still hold the phrase together?',[[0,'Opening'],[13,'Glass'],[25,'Reed'],[51,'Narrow fifth'],[76,'Return']]],
+ ['Under-the-Salt','Under the Salt','10:00','One unbroken performance at 1×. The root stays at 22 Hz. Follow the upper layer as the field slowly opens, crowds together and retreats.',[[0,'Start'],[108,'Clearing'],[222,'Gathering'],[318,'Narrow room'],[414,'Peak'],[516,'Return']]],
+ ['reference','Salt Embers 3','0:30','Your original blend at 2× speed, with the same listening level target as the short studies.'],
+ ['breath','First breath','0:30','How much of the second touch is still present as the third begins?'],
+ ['opening','A seam of light','0:30','Can the upper layer brighten without disturbing the bass?'],
+ ['current','Countercurrent','0:30','The Swarm contribution rises from 0 to 96% and settles at your 50%. When does the vibration become too insistent?'],
+ ['distance','The far wall','0:30','Compare a dry release with the longer Underground reflection in the second half.'],
+ ['glide','A bending fifth','0:30','A pitch glide, up from 22 to 33 Hz and back again.'],
+ ['ember','After the heat','1:30','Low Light’s field in isolation. Switch to Low Light to hear what the other instruments contribute.'],
+ ['glacial','Slow orbit','3:00','A full Dying Sun cycle at 1×, without external gestures.'],
+ ['interval-3-2','Open fifth · 3/2','0:30','A 33 Hz second voice enters at 0:06. Switch between the three intervals at the same moment.'],
+ ['interval-7-5','Narrow fifth · 7/5','0:30','A second center at 30.8 Hz. Listen to the middle of the field as the pitch settles.'],
+ ['interval-2061-2000','Close pair · 2061/2000','0:30','The upper voice sits at 22.671 Hz, an interval derived from Swarm. Is the additional pulse welcome?'],
+ ['steps','Eight steps','0:27','A short ascent and return through simple ratios. How much of the previous note should remain?']
+];
+const $=id=>document.getElementById(id),a=$('audio'),served=location.origin==='http://127.0.0.1:8786',notes={};
+const fmt=t=>Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0');
+let current;
+function play(){a.play().catch(err=>{if(err.name!=='AbortError')$('notice').textContent='Use the player to start playback.'})}
+function choose(i,run=true){
+ const [key,title,length,cue,points]=tracks[i];
+ const linked=[9,1].includes(i)&&[9,1].includes(current)&&current!==i;
+ const time=linked||([11,12,13].includes(i)&&[11,12,13].includes(current)&&current!==i)?a.currentTime:0;
+ notes[current]=$('note').value;current=i;
+ $('title').textContent=title;$('cue').textContent=cue;$('note').value=notes[i]||'';$('status').textContent='';
+ $('notice').textContent=time?'Switched at '+fmt(time)+' · replay to hear the beginning.':'';
+ for(const [j,b] of Array.from(document.querySelectorAll('aside button')).entries())b.classList.toggle('active',j===i);
+ const prefix=served?'/audio-v1/':'../../runs/plasma-v1/';
+ a.src=prefix+(i===2?'':'auditions/')+key+'.wav';$('download').href=a.src;
+ a.onloadedmetadata=()=>{if(time)a.currentTime=time};
+ $('times').replaceChildren();
+ for(const [t,n] of points||[]){const b=document.createElement('button');b.textContent=fmt(t)+' '+n;b.onclick=()=>{a.currentTime=t;play()};$('times').append(b)}
+ if(run)play()
+}
+a.volume=.55;
+tracks.forEach(([k,n,len],i)=>{
+ if([0,3,11].includes(i)){
+  const h=document.createElement('h2');h.textContent=i===0?'Start here':i===3?'Expression':'Tuning';$('list').append(h)
+ }
+ const b=document.createElement('button');b.textContent=n;
+ const t=document.createElement('small');t.textContent=len;b.append(t);b.onclick=()=>choose(i);$('list').append(b)
+});
+$('mark').onclick=()=>{$('note').value+=($('note').value?'\n':'')+fmt(a.currentTime)+'  ';$('note').focus()};
+if(!served)$('send').textContent='Copy note';
+$('send').onclick=async()=>{
+ const i=current,body={track:tracks[i][0],seconds:+a.currentTime.toFixed(3),note:$('note').value.trim()};
+ if(!body.note){$('note').focus();return}
+ $('send').disabled=true;
+ try{
+  if(served){
+   const res=await fetch('/api/listening',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+   if(!res.ok)throw Error();
+  }else await navigator.clipboard.writeText(JSON.stringify(body));
+  if(i===current)$('status').textContent=served?'Saved to project':'Copied for chat';
+ }catch{$('status').textContent='Could not save. Your note is still here.'}
+ finally{$('send').disabled=false}
+};
+choose(0,false);
+</script></html>

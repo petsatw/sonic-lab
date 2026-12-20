@@ -1,11 +1,10 @@
 // One bridge tuning per line. Let the old vanes keep vibrating through changes.
+import library from '../../instruments/library.cjs'
 import fs from 'node:fs'
 import {fileURLToPath} from 'node:url'
 process.chdir(fileURLToPath(new URL('.',import.meta.url)))
 const out='../../runs/crossings/06/'
-const code=fs.readFileSync('../../../ideation/tension/voices/11.js','utf8')
-let instrument
-Function('register',code)(voice=>instrument=voice)
+const instrument=library.byId('11')
 const sr=48000, tonic=44*2**(-727/1200)*7.5, block=128
 const print=new Float32Array(480*sr*2)
 const a=1,b=9/8,c=5/4,d=4/3,e=3/2,f=5/3,g=15/8,u=7/4,h=11/8,n=2**(110/1200)

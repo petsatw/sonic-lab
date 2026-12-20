@@ -1,0 +1,26 @@
+:root{color-scheme:dark;background:#0d131a;color:#f4f0e7;font:15px/1.45 system-ui,sans-serif}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(ellipse at 10% 0%,#20343166,transparent 65%);min-height:100vh}
+main{max-width:1250px;width:91%;margin:auto;padding:clamp(26px,6.5vh,84px) 0 54px}
+a{color:inherit;text-decoration:none}
+.intro,h2,.work a{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.intro{margin-bottom:clamp(24px,4vh,56px);flex-wrap:wrap}
+.over,h3{margin:0 0 8px;font:500 11px/1.45 ui-monospace,monospace;text-transform:uppercase;letter-spacing:.16em;color:#9cbdba}
+h1,h2{font:400 clamp(36px,4.6vw,69px)/1.1 Georgia,serif;letter-spacing:-.036em;margin:0}
+.places,.work{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(14px,2vw,32px)}
+article{--tone:#91dfc8;border:1px solid #304340;border-radius:15px;overflow:hidden;background:linear-gradient(160deg,color-mix(in srgb,var(--tone) 10%,#111922),#141b24 80%);display:flex;flex-direction:column;transition:border-color .2s}
+article:nth-child(2){--tone:#b9b6fe;border-color:#39394b}
+article:nth-child(3){--tone:#f3bf89;border-color:#463d38}
+article:has(.feature:hover),article:focus-within{border-color:var(--tone)}
+.feature{display:block;padding:0 7%;flex:1}
+svg{width:116.28%;margin:0 -8.14% 4%;display:block;color:var(--tone)}
+h2{font-size:clamp(32px,3vw,44px)}h2 span{color:var(--tone);font:24px system-ui}
+.feature p{color:#bcc6cf;font-size:14px;margin:9px 0 24px}
+.links{border-top:1px solid #ffffff12;display:flex;flex-wrap:wrap;gap:7px;padding:17px 7%;align-content:flex-start;min-height:111px}
+.links a,#resume{padding:5px 10px;background:#ffffff06;border:1px solid #ffffff1c;border-radius:20px;font-size:13px;white-space:nowrap}
+.links a:hover,#resume:hover{background:#ffffff0f;color:var(--tone,#9de6d2);border-color:currentColor}
+.work{grid-template-columns:1fr 1fr;gap:5%;margin-top:42px;color:#9faebd;font-size:14px}
+.work a{padding:13px 0;border-bottom:1px solid #ffffff14;color:#e2e6ea}
+.work a:hover{color:#9be4d1}
+.work small{font:12px ui-monospace,monospace;color:#93a4b4;white-space:nowrap}
+@media(max-width:850px){.places,.work{grid-template-columns:1fr;gap:22px}.feature svg{float:right;width:38%;max-height:104px;margin:0 -3% 0 10px}.feature{padding:20px 5% 0}.links{min-height:auto;padding:14px 5%}}

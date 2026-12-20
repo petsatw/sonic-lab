@@ -1,8 +1,7 @@
+import library from '../../instruments/library.cjs'
 // Glass Orrery, played at lab rate. Each impulse has time to move around the
 // gallery before the two sides of the mirror hear it in opposite directions.
-import fs from 'node:fs'
-let glass
-Function('register',fs.readFileSync(new URL('../../../ideation/bowls/voices/04.js',import.meta.url),'utf8'))(v=>glass=v)
+const glass=library.byId('04')
 const tonic=44*2**(-727/1200)*7.5,rate=48000,N=rate*10
 const [ratio,kind]=process.argv.slice(2).map(Number)
 const g=glass.create(rate,817),a=new Float32Array(128),b=a.slice()

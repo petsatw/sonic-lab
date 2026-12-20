@@ -148,3 +148,128 @@ foreign.rows[1].name='unrelated'
 foreign.rows[2].name='other'
 assert.equal(layer(foreign,one,rate).row,4)
 console.log('Track moves, repeated names, source-relative layers and selection remapping passed.')
+
+import {numberTakes,takeAt,canSplit,deleteTracks} from './edit.mjs'
+{
+ const pr=work('01')
+ const row=pr.rows[1]
+ row.clips=[{...row.clips[0],take:'same-file',start:0,len:10*rate}]
+ numberTakes(pr)
+ const inside={row:1,a:rate,b:6*rate}
+ assert.ok(canSplit(pr,inside))
+ assert.deepEqual(takeAt(pr,1,rate),{row:1,a:0,b:10*rate})
+ split(pr,inside)
+ numberTakes(pr)
+ assert.deepEqual(row.clips.map(c=>[c.takeNumber,c.start/rate]),[[1,0],[2,1],[3,6]])
+ assert.deepEqual(takeAt(pr,1,rate),inside)
+ assert.equal(canSplit(pr,inside),false)
+ assert.deepEqual(takeAt(pr,1,6*rate),{row:1,a:6*rate,b:10*rate})
+ assert.equal(takeAt(pr,1,10*rate),null)
+ move(pr,1,1,13*rate)
+ numberTakes(pr)
+ assert.deepEqual(row.clips.map(c=>c.takeNumber),[1,3,2])
+ assert.equal(takeAt(pr,1,rate),null)
+ const other=clone(pr.rows[2])
+ slide(pr,{row:1,a:7*rate,b:8*rate},20*rate)
+ numberTakes(pr)
+ assert.deepEqual(row.clips.map(c=>[c.at/rate,c.start/rate,c.len/rate]),[[0,0,1],[6,6,1],[8,8,2],[13,1,5],[20,7,1]])
+ assert.equal(new Set(row.clips.map(c=>c.takeNumber)).size,5)
+ assert.deepEqual(pr.rows[2],other)
+ const markers=clone(pr.markers),duration=pr.length
+ assert.throws(()=>deleteTracks(pr,-1,0))
+ assert.throws(()=>deleteTracks(pr,[1,9],0))
+ assert.equal(pr.rows.length,3)
+ pr.rows[0].clips=[]
+ assert.deepEqual(deleteTracks(pr,[0,1],rate),{row:-1,a:rate,b:rate})
+ assert.deepEqual(pr.rows,[other])
+ deleteTracks(pr,0,0)
+ assert.deepEqual(pr.rows,[])
+ assert.equal(pr.length,duration)
+ assert.deepEqual(pr.markers,markers)
+ console.log('Numbered takes, shared recordings, boundary clicks, partial moves and track deletion passed.')
+}
+
+import {trashEntry,restoreEntry} from './edit.mjs'
+{
+ const originalWork=work('01')
+ const stem={origin:'first',title:'test',project:copy(originalWork,{row:0,a:0,b:rate})}
+ const archive={projects:{first:originalWork,second:work('02')},passages:{excerpt:stem},favorites:{'01':true}}
+ const initial=clone(archive)
+ assert.throws(()=>trashEntry(archive,'01'))
+ trashEntry(archive,'first')
+ assert.deepEqual(Object.keys(archive.projects),['second'])
+ assert.deepEqual(archive.passages.excerpt,initial.passages.excerpt)
+ assert.throws(()=>trashEntry(archive,'first'))
+ trashEntry(archive,'excerpt')
+ const reopened=JSON.parse(JSON.stringify(archive))
+ restoreEntry(reopened,'excerpt')
+ assert.deepEqual(reopened.passages,initial.passages)
+ assert.throws(()=>restoreEntry(reopened,'excerpt'))
+ restoreEntry(reopened,'first')
+ assert.deepEqual(reopened.projects,initial.projects)
+ assert.deepEqual(reopened.favorites,initial.favorites)
+ assert.deepEqual(reopened.trash,{})
+ console.log('Trash preserves same-name arrangements, independent passage snapshots and exact links after reopening.')
+}
+
+import {setTakeSettings,takeSettings,fadeAt,moveSelection} from './edit.mjs'
+{
+ const pr=work('07')
+ const c=pr.rows[0].clips[0]
+ Object.assign(c,{take:'pearl',start:13,len:1600,span:1600,gain:8,head:1000,tail:400})
+ const original=clone(c)
+ split(pr,{row:0,a:400,b:1400})
+ const [left,middle,right]=pr.rows[0].clips
+ assert.deepEqual([left,middle,right].map(takeSettings),[
+  {gain:8,head:400,tail:0},{gain:8,head:600,tail:200},{gain:8,head:0,tail:200}
+ ])
+ for(const piece of [left,middle,right]){
+  for(let f=0;f<piece.len;f++)assert.equal(fadeAt(piece,f),fadeAt(original,piece.at+f))
+ }
+ setTakeSettings(middle,{head:0,gain:-4})
+ setTakeSettings(middle,{gain:-4})
+ assert.deepEqual(takeSettings(middle),{gain:-4,head:0,tail:200})
+ for(let f=800;f<1000;f++)assert.equal(fadeAt(middle,f),fadeAt(original,400+f))
+ setTakeSettings(left,{tail:25})
+ assert.equal(fadeAt(left,399),0)
+ assert.equal(fadeAt(left,100),fadeAt(original,100))
+ setTakeSettings(right,{head:70})
+ assert.equal(fadeAt(right,0),0)
+ assert.equal(fadeAt(right,100),fadeAt(original,1500))
+ setTakeSettings(right,{tail:0})
+ assert.equal(fadeAt(right,199),1)
+ assert.deepEqual(takeSettings(left),{gain:8,head:400,tail:25})
+ console.log('Split curves are sample-identical and each piece has independent gain and fade resets.')
+}
+{
+ const pr=work('07')
+ const row=pr.rows[1]
+ const c=row.clips[0]
+ Object.assign(c,{take:'same',start:88,len:1600,span:1600,gain:-4,head:700,tail:500})
+ numberTakes(pr)
+ const slot=moveSelection(pr,{a:200,b:500,row:1},1100)
+ numberTakes(pr)
+ assert.deepEqual(slot,{a:1100,b:1400,row:2})
+ assert.equal(pr.rows.length,4)
+ assert.deepEqual(row.clips.map(c=>[c.at,c.len,c.start]),[[0,200,88],[500,1100,588]])
+ const part=pr.rows[2].clips[0]
+ assert.equal(part.start,288)
+ assert.equal(part.gain,-4)
+ assert.notEqual(part.takeNumber,c.takeNumber)
+ assert.ok(!row.clips.some(piece=>piece.takeNumber===part.takeNumber))
+ assert.notEqual(pr.rows[2].trackId,row.trackId)
+ assert.equal(fadeAt(part,203),fadeAt(c,403))
+ const originalRight=clone(row.clips[1])
+ const next=move(pr,1,0,600)
+ assert.equal(next.row,2)
+ assert.deepEqual(row.clips,[originalRight])
+ assert.equal(pr.rows[2].clips[0].takeNumber,1)
+ assert.equal(pr.rows[2].clips[0].at,600)
+ assert.equal(pr.rows[3].clips[0].at,1100)
+ const group=work('07')
+ const groupResult=moveSelection(group,{row:[0,2],a:100,b:400},150)
+ assert.deepEqual(groupResult.row,[1,4])
+ assert.equal(group.rows[2].name,'b')
+ assert.equal(group.rows[2].clips.length,1)
+ console.log('Moving an excerpt, a full take and a group over existing music retains all source audio.')
+}

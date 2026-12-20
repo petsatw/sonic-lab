@@ -226,7 +226,7 @@ async function save(star){
 }
 $('arrange').onclick=()=>{
  audio.pause()
- window.open('http://127.0.0.1:8800/'+anchor(audio.currentTime),'_blank','noopener')
+ location.assign((location.pathname.startsWith('/crossings/')?'/montage/':'http://127.0.0.1:8801/montage/')+anchor(audio.currentTime))
 }
 $('save').onclick=()=>save(false)
 $('star').onclick=()=>save(true)

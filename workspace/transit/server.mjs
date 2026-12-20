@@ -2,18 +2,18 @@ import http from 'node:http'
 import fs from 'node:fs'
 import {fileURLToPath} from 'node:url'
 import {randomUUID} from 'node:crypto'
-process.chdir(fileURLToPath(new URL('.',import.meta.url)))
-const dir='../runs/periapsis-riff/',port=8795
+const dirPath=fileURLToPath(new URL('.',import.meta.url))
+const dir=dirPath+'../runs/periapsis-riff/',port=8795
 const files=['Silk-Trace','Silk-Resolve','Swallowtail-Trace','Swallowtail-Resolve','Periapsis','Trace','Resolve','Guide','Long-Transit-Trace','Long-Transit-Resolve'].map(s=>s+'.wav')
 const log=dir+'listening.jsonl'
-http.createServer(async(req,res)=>{
+export async function handle(req,res,portOverride=port){
  res.setHeader('Cache-Control','no-store')
  res.setHeader('X-Content-Type-Options','nosniff')
  res.setHeader('Cross-Origin-Resource-Policy','same-origin')
  res.setHeader('X-Frame-Options','DENY')
  const host=req.headers.host
  const fail=code=>{res.writeHead(code);res.end()}
- if(!['127.0.0.1:'+port,'localhost:'+port].includes(host))return fail(403)
+ if(!['127.0.0.1:'+portOverride,'localhost:'+portOverride].includes(host))return fail(403)
  const file=req.url.slice(1)
  try{
    if(file==='listening'){
@@ -29,7 +29,7 @@ http.createServer(async(req,res)=>{
      return res.end(JSON.stringify(row))
    }
    if(!['GET','HEAD'].includes(req.method))return fail(405)
-   const path=file===''?'index.html':file==='desk.mjs'?file:(files.includes(file)||file==='line.json'||file==='plucks.json')?dir+file:null
+   const path=file===''?dirPath+'index.html':file==='desk.mjs'?dirPath+file:(files.includes(file)||file==='line.json'||file==='plucks.json')?dir+file:null
    if(!path)return fail(404)
    const n=fs.statSync(path).size,r=req.headers.range?.match(/^bytes=(\d+)-(\d*)$/)
    const a=r?Number(r[1]):0,b=r?.[2]?Math.min(n-1,Number(r[2])):n-1
@@ -40,4 +40,5 @@ http.createServer(async(req,res)=>{
    if(req.method==='HEAD')return res.end()
    fs.createReadStream(path,{start:a,end:b}).pipe(res)
  }catch{fail(400)}
-}).listen(port,'127.0.0.1',()=>console.log('Long Transit at http://127.0.0.1:'+port))
+}
+if(import.meta.main)http.createServer(handle).listen(port,'127.0.0.1',()=>console.log('Long Transit at http://127.0.0.1:'+port))

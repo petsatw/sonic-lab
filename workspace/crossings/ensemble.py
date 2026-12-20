@@ -43,14 +43,15 @@ def noise(t, *bands):
     return y / np.std(y)
 
 
-def pipe(pitch, flow, level=1, pan=0):
+def pipe(pitch, flow, level=1, pan=0, *, frequencies=None, pressure_curve=None, short_attack=False):
     t = np.arange(round(flow[-1][0] * SR)) / SR
-    f = R * np.exp2(path(t, [(k, np.log2(r)) for k, r in pitch]))
-    pressure = path(t, flow)
+    f = frequencies if frequencies is not None else R * np.exp2(path(t, [(k, np.log2(r)) for k, r in pitch]))
+    pressure = pressure_curve if pressure_curve is not None else path(t, flow)
     pressure *= np.clip(1 + 0.031 * wander(t, 3.7) + 0.012 * wander(t, 17), 0.83, 1.12)
     # Each change of fingering lets the jet briefly spill over the lip.
     leak = np.minimum(1, np.abs(np.gradient(np.log2(f))) * SR * 1.6)
-    tongue = cos(t / 0.29) * cos((t[-1] - t) / 0.42)
+    scale = min(1, t[-1] / 1.5) if short_attack else 1
+    tongue = cos(t / (0.29 * scale)) * cos((t[-1] - t) / (0.42 * scale))
     force = pressure * (1 - 0.21 * leak) * tongue
     phase = tau * np.cumsum(f) / SR
     edge = noise(
@@ -77,7 +78,7 @@ def pipe(pitch, flow, level=1, pan=0):
         aperture = 0.70 + 0.54 * (color if k % 2 == 0 else 1 - color)
         body += g * aperture * seat * exc * np.sin(k * phase + p)
     air = 0.066 * edge * (0.64 + 0.24 * np.sin(phase + 0.5)) + 0.043 * rush
-    onset = cos(t / 0.08) * cos((t[-1] - t) / 0.30)
+    onset = cos(t / (0.08 * scale)) * cos((t[-1] - t) / (0.30 * scale))
     sound = (
         force * body
         + air
@@ -126,11 +127,11 @@ def glide(t,keys):
     f=ease((t-ts[indices-1])/(ts[indices]-ts[indices-1]))
     return xs[indices-1]*(1-f)+xs[indices]*f
 
-def sing(duration,path,pan=0,gain=1,scale=1,vowels=(.1,.7,.1),attack=1.5,fade=2.1):
+def sing(duration,path,pan=0,gain=1,scale=1,vowels=(.1,.7,.1),attack=1.5,fade=2.1,*,frequencies=None):
     start,end=0,duration
     a=round(start*SR)
     t=np.arange(round(end*SR)-a)/SR
-    p=glide(t,[(when-start,np.log2(ratio)) for when,ratio in path])
+    p=np.log2(frequencies/ROOT) if frequencies is not None else glide(t,[(when-start,np.log2(ratio)) for when,ratio in path])
     duration=end-start
     b=ease(t/attack)*ease((duration-t)/fade)
     # An onset from below, a single settling motion, no cyclic vibrato.

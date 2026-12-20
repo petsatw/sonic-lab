@@ -1,0 +1,53 @@
+<div class="top">
+ <div><small id="piece"></small><h1 id="heading">Flock</h1></div>
+ <span class="push"></span>
+ <button id="undo" title="Undo edit">↶ Undo</button><button id="redo" title="Redo edit">↷</button>
+ <button id="layer" title="Keep the edited Flock on its own track">Add as layer</button>
+ <button id="keep" class="primary">Keep passage</button>
+ <button id="exit">Back to arrangement</button>
+</div>
+<div class="transport">
+ <button id="play" class="play">▶ Play</button><output id="clock"></output>
+ <button id="loop" aria-pressed="false">↻ Loop</button>
+ <select id="listen" aria-label="Listen to">
+  <option value="all">All flights</option><option value="solo">Selected flight</option>
+  <option value="mix">In context</option><option value="ref">Original</option>
+ </select>
+ <span class="push"></span>
+ <button id="earlier" aria-label="Earlier passage">‹</button>
+ <label>Start <input type="number" id="start" step="0.1" aria-label="Start in seconds"></label>
+ <label>Length <input type="number" id="duration" step="0.1" aria-label="Length in seconds"> s</label>
+ <button id="later" aria-label="Later passage">›</button>
+</div>
+<canvas id="map" aria-label="Whole score. Click to center the editing window."></canvas>
+<div class="body">
+ <div class="left">
+  <div class="actions drawing">
+   <button id="select" aria-pressed="true">Move</button>
+   <button id="draw" aria-pressed="false">✎ Draw path</button>
+   <button id="guide" aria-pressed="true" title="Follow the original mode including the 110 cent lean">Guide pitch</button>
+   <span class="push"></span><button id="clearPaths">Clear paths</button>
+  </div>
+  <canvas id="plot" aria-label="Pitch and time. Drag a point to tune it. Drag a flight to move it."></canvas>
+  <div class="actions">
+   <button id="add">＋ Flight</button><button id="call">＋ Call</button>
+   <button id="copy">Duplicate</button><button id="remove">Delete</button>
+   <span class="push"></span><button id="mute">Mute</button>
+  </div>
+  <div class="surface">
+   <div class="tools"><b>Play by hand</b>
+    <select id="voice" aria-label="Hand source"></select>
+    <button id="conduct" aria-pressed="true" title="Play the selected group of players together">Ensemble</button>
+    <span class="push"></span><button id="arm" aria-pressed="false">● Record</button>
+   </div>
+   <canvas id="pad" aria-label="Play the flock. Up changes pitch, across moves through stereo."></canvas>
+  </div>
+ </div>
+ <div class="right">
+  <small id="count"></small>
+  <select id="groups" aria-label="Select flight or call"></select>
+  <div class="tabs"><button id="simple" aria-pressed="true">Behavior</button><button id="advanced" aria-pressed="false">Details</button></div>
+  <div id="ensemble"></div><div id="inspector" hidden></div>
+ </div>
+</div>
+<div id="status" role="status"></div>

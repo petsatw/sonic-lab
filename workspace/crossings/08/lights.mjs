@@ -1,13 +1,12 @@
 // Five live performances from the laboratory, with no recordings or loops.
+import library from '../../instruments/library.cjs'
 import fs from 'node:fs'
 import {fileURLToPath} from 'node:url'
 process.chdir(fileURLToPath(new URL('.',import.meta.url)))
 const out='../../runs/crossings/08/'
 fs.mkdirSync(out,{recursive:true})
-const core=JSON.parse(fs.readFileSync('../../../ideation/bowls/Bowls.html','utf8').split('const coreSource=')[1].split(',processorSource=')[0])
-const {byId,defaults}=Function(core+';return {byId,defaults}')()
-let moth
-Function('register',fs.readFileSync('../../../ideation/tension/voices/11.js','utf8'))(v=>moth=v)
+const {byId,defaults}=library
+const moth=byId('11')
 const sr=48000, block=128, tau=Math.PI*2, R=44*2**(-727/1200)*7.5
 let seed=9143, data
 const start=()=>{data=new Float32Array(sr*2*480)}

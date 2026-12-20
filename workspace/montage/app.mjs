@@ -1,5 +1,5 @@
-import {reorder,layer,punch,rate,round,time,parse,clone,clamp,original,split,copy,remove,paste,adjust,move,expand,replace,moveSection,preview,slide,toggleRow,rowRange} from './edit.mjs'
-import {Transport,post} from './transport.mjs'
+import {takeSettings,setTakeSettings,fadeAt,moveSelection,trashEntry,restoreEntry,numberTakes,takeAt,canSplit,deleteTracks,zoomWindow,extendScore,reorder,layer,punch,rate,round,time,parse,clone,clamp,original,split,copy,remove,paste,adjust,move,expand,replace,moveSection,preview,slide,toggleRow,rowRange} from './edit.mjs'
+import {Transport,post,mergeAdditions} from './transport.mjs'
 const $=id=>document.getElementById(id)
 const el=(tag,parent,text='',cls='')=>{
  const item=document.createElement(tag)
@@ -15,7 +15,8 @@ function offline(){
 }
 window.addEventListener('montage-offline',offline)
 $('reconnect').onclick=()=>location.reload()
-const liveServer=await fetch('/montage-health').then(r=>r.json()).then(data=>data.perform).catch(e=>{offline();throw e})
+const health=await fetch('./montage-health').then(r=>r.json()).catch(e=>{offline();throw e})
+const liveServer=health.perform
 const performanceUI=liveServer?await import('./perform.mjs'):null
 const [catalog,session]=await Promise.all(['catalog','session'].map(async k=>{
  const r=await fetch(k)
@@ -30,7 +31,7 @@ const [catalog,session]=await Promise.all(['catalog','session'].map(async k=>{
 })
 window.addEventListener('focus',async()=>{
  try{
-  const response=await fetch('/marks')
+  const response=await fetch('./marks')
   if(response.ok){catalog.marks=await response.json();showList()}
  }catch{}
 })
@@ -51,22 +52,30 @@ for(const m of catalog.works)decode(m)
 let project,id,sel,pos=0,view=0,span=0,buffer=null,loop=false,moving=false,favorites=false
 let undo=[],redo=[],saving=false,dirty=false,drag=null,lanes=[],soloPreview=false
 let cancelOrder=null
-let compact=true,inPoint=null,contextPreview=false
+let full=false,compact=true,inPoint=null,contextPreview=false
 function fitTracks(){
  $('rows').classList.toggle('compact',compact)
  pressed($('compact'),compact)
  const n=Math.max(1,project.rows.length)
- const h=Math.floor(Math.max(280,innerHeight-437)/n)
- $('rows').style.setProperty('--small',clamp(h,20,43)+'px')
+ const h=full?$('rows').clientHeight:Math.max(260,innerHeight-437-(document.querySelector('sonic-nav')?.offsetHeight||0))
+ $('rows').style.setProperty('--small',clamp(Math.floor(h/n),20,full?220:43)+'px')
 }
-let report=catalog,activePreview=null
+let report=catalog,activePreview=null,melodies=null
+let pendingFlock=false
+function openRequestedFlock(){
+ if(!pendingFlock||!melodies||id!=='04')return
+ const row=project.rows.findIndex(r=>r.clips.some(c=>c.p==='04'&&c.i===5&&!c.take))
+ if(row<0)return
+ pendingFlock=false
+ if(!document.querySelector('dialog[open]'))melodies.edit(row)
+}
 function progress(){
  const n=report.ready.length
  $('ready').textContent=n+'/'+report.total+' multitrack · '+report.status
 }
 async function poll(){
  try{
-  const r=await fetch('/status')
+  const r=await fetch('./status')
   report=await r.json()
   if(disconnected){
    disconnected=false;$('offline').hidden=true
@@ -74,15 +83,17 @@ async function poll(){
    if(dirty&&!saving)save()
   }
   if(report.ready.some(p=>!sources.get(p)?.verified)){
-   const fresh=await (await fetch('/catalog')).json()
+   const fresh=await (await fetch('./catalog')).json()
    for(const m of fresh.works){
     if(m.verified&&!sources.get(m.id)?.verified){
      decode(m);sources.set(m.id,m)
      if(id===m.id){
       drag=null
       project=original(m)
+      melodies?.reconnect()
       sel.row=-1
       render()
+      openRequestedFlock()
       msg('Verified instruments are now available. The original stereo mix and these tracks match exactly.')
      }
     }
@@ -119,7 +130,10 @@ async function save(){
  try{
   while(dirty){
    dirty=false;status('Saving…')
-   const r=await post('/session',session)
+   const r=await post('./session',session).catch(async e=>{
+    if(e.status!==409||!await mergeForks())throw e
+    return post('./session',session)
+   })
    session.rev=(await r.json()).rev
   }
   status('Saved locally')
@@ -127,9 +141,9 @@ async function save(){
  finally{saving=false}
 }
 $('saved').onclick=()=>{if(dirty)save()}
-window.onbeforeunload=e=>{if(dirty||saving){e.preventDefault();e.returnValue=true}}
+window.onbeforeunload=e=>{if(dirty||saving||document.querySelector('dialog[open][data-unsaved]')){e.preventDefault();e.returnValue=true}}
 function stop(){transport.stop();controls()}
-function start(audition=false,context=false){
+function start(audition=false,context=false,resume=false){
  if(transport.running&&soloPreview===audition&&contextPreview===context){stop();return}
  if(!project.length)return
  soloPreview=audition;contextPreview=context
@@ -138,11 +152,12 @@ function start(audition=false,context=false){
  const plan=preview(project,sel,pos,kind,loop)
  if(plan.silent){stop();msg('No audible tracks. Unmute a track or change Solo.',true);return}
  activePreview=plan
- pos=plan.a
- transport.start(plan.project,plan.a,plan.b,loop).catch(e=>{stop();msg(e.message,true)})
+ pos=resume&&pos>=plan.a&&pos<plan.b?pos:plan.a
+ transport.start(plan.project,plan.a,plan.b,loop,pos).catch(e=>{stop();msg(e.message,true)})
  controls();cursor()
 }
 function controls(){
+ if(!sel||!project)return
  const active=transport.running?activePreview:null
  const range=sel&&sel.a!==sel.b
  for(const [key,kind,label] of [['play','play','Play'],['hear','selection','Audition'],['context','context','In context']]){
@@ -162,17 +177,30 @@ function controls(){
   :'Drag across one or more tracks to compare the selection with the mix.'
  if(info.textContent!==detail)info.textContent=detail
  info.title=detail;info.classList.toggle('active',!!active)
- $('gesture').textContent=drag?.slide?'Move to '+time(drag.to)+' · Replaces this range':range&&sel.row!==-1?'Drag inside to move · Shift-click to add or remove tracks':range?'Shift-click a waveform to pick tracks':'I / O to mark a passage'
+ $('gesture').textContent=soundDraft?'Release to save and hear the change':drag?.slide?'Move to '+time(drag.to)+' · Overlaps play together'
+  :drag?.move!=null?'Move take to '+time(drag.to)
+  :moving?'Drag to move · Option-drag to select'
+  :range&&sel.row!==-1&&wholeIndex()<0?'Drag inside to move · Option-drag to reselect'
+  :range&&sel.row!==-1?'Drag the number to move · Drag waveform to select'
+  :'Click a take · Drag waveform to select · Drag number to move'
+ $('deleteTracks').hidden=sel.row===-1
+ $('deleteTracks').textContent=Array.isArray(sel.row)?'Delete '+sel.row.length+' tracks':'Delete track'
+ $('deleteTracks').title='Remove the entire selected track or tracks from this arrangement'
+ $('split').disabled=!canSplit(project,sel)
+ $('split').title=range?'Split at both selection edges':'Split at the playhead'
  $('repeat').disabled=!range
  const available=range&&performanceUI?performanceUI.options(project,sel):[]
  $('takeover').disabled=!!performanceUI&&!available.length
- $('takeover').hidden=!performanceUI
+ $('takeover').textContent=performanceUI?'Take over':'Open live editor ↗'
  $('takeover').title=available.length?'Play '+available.map(x=>x.row.name).join(' or '):'Select Silk Moth in 06, 07 or 08, or Oxide Atlas or Wax Archive in 07.'
 
  $('repeat').title=sel?.row===-1?'Insert a second copy on the full timeline':'Copy to the next interval, replacing audio only on the selected tracks'
  pressed($('loop'),loop)
  $('expand').hidden=!project?.rows.some(r=>r.clips.some(c=>c.i===-1&&sources.get(c.p)?.verified))
  $('replace').disabled=!buffer||!sel||sel.a===sel.b
+ $('in').disabled=!project?.length||span<=Math.min(round(.1),project.length)
+ $('out').disabled=$('fit').disabled=!project?.length||span>=project.length
+ $('extendScore').disabled=project?.length>=3600*rate
  $('focus').disabled=!sel||sel.a===sel.b
  $('wav').disabled=!project?.length
  $('undo').disabled=!undo.length;$('redo').disabled=!redo.length
@@ -184,7 +212,7 @@ function showList(){
  pressed($('works'),!favorites);pressed($('stars'),favorites)
  $('sources').replaceChildren();$('versions').replaceChildren()
  function link(parent,key,label,n){
-  const b=el('button',$(parent),'','piece'+(key===id?' active':''))
+  const b=el('button',parent,'','piece'+(key===id?' active':''))
   el('span',b,n,'index');el('span',b,label)
   b.onclick=()=>open(key)
  }
@@ -194,7 +222,7 @@ function showList(){
  for(const m of catalog.works){
   if(favorites&&!starred(m.id))continue
   if(!favorites&&(m.id==='01'||m.id==='09'))el('small',$('sources'),m.id==='01'?'I / Eight crossings':'II / Four replies')
-  link('sources',m.id,m.title,m.id)
+  link($('sources'),m.id,m.title,m.id)
   if(starred(m.id))el('span',$('sources').lastElementChild,'★','gold')
  }
  if(!$('sources').children.length)el('div',$('sources'),'Star a whole piece with Favorite piece.','quiet')
@@ -205,7 +233,9 @@ function showList(){
  if(!entries.length)el('div',shelf,'Choose a scene or drag a range, then Save passage.','quiet')
  for(const [key,item] of entries.reverse()){
   const card=el('div',shelf,'','fragment'+(id===key?' current':''))
-  const name=el('button',card,item.title,'fragment-title')
+  const heading=el('div',card,'','savedItem')
+  const name=el('button',heading,item.title,'fragment-title')
+  trashButton(heading,key,'passage',item.title)
   name.onclick=()=>open(key)
   const sub=el('div',card,item.sourceTitle+' · '+time(item.a).slice(0,-4)+' – '+time(item.b).slice(0,-4),'quiet')
   sub.title=time(item.a)+' – '+time(item.b)
@@ -213,7 +243,8 @@ function showList(){
   const line=el('div',card,'','fragment-actions')
   el('span',line,item.scope)
   const locate=el('button',line,'Find')
-  locate.title='Show the original selection in context'
+  locate.disabled=!fixed(item.origin)&&!Object.hasOwn(session.projects,item.origin)
+  locate.title=locate.disabled?'Restore the source from Trash to find this passage in context.':'Show the original selection in context'
   locate.onclick=()=>{
    const src=sources.get(item.origin)
    const target=src?original(src):session.projects[item.origin]??session.passages[item.origin]?.project
@@ -235,18 +266,90 @@ function showList(){
   more.title='Edit passage name or note'
   more.onclick=()=>editPassage(key,item)
  }
- for(const [key,pr] of Object.entries(session.projects).reverse())link('versions',key,pr.title,'◇')
+ for(const [key,pr] of Object.entries(session.projects).reverse()){
+  const line=el('div',$('versions'),'','savedItem')
+  link(line,key,pr.title,'◇')
+  trashButton(line,key,'arrangement',pr.title)
+ }
+ const count=Object.keys(session.trash??{}).length
+ $('trash').hidden=!count
+ $('trash').textContent='Trash · '+count
 }
+function trashButton(parent,key,kind,title){
+ const button=el('button',parent,'','toTrash')
+ button.title='Delete '+kind+' “'+title+'”'
+ button.setAttribute('aria-label',button.title)
+ button.onclick=()=>confirmRemoval(key)
+}
+function describeItem(kind,item){
+ const pr=kind==='passages'?item.project:item
+ const count=pr.rows.length
+ const scope=kind==='passages'?item.sourceTitle+' · '+time(item.a)+' – '+time(item.b):time(pr.length)+' · '+count+(count===1?' track':' tracks')
+ return scope+(count?' · '+pr.rows.slice(0,3).map(r=>r.name).join(', ')+(count>3?'…':''):'')
+}
+function confirmRemoval(key){
+ const kind=passage(key)?'passages':'projects'
+ const item=session[kind][key]
+ if(!item)return
+ const body=$('body')
+ body.replaceChildren()
+ el('h2',body,kind==='passages'?'Delete saved passage?':'Delete arrangement?')
+ el('h3',body,item.title)
+ el('p',body,describeItem(kind,item))
+ const linked=Object.values(session.passages).filter(p=>p.origin===key).length
+ el('p',body,'You can restore this from Trash.'+(linked?' Saved passages from it will still play. Restore this source to use Find again.':''))
+ confirmDelete('Move to Trash',()=>{
+  const active=id===key
+  trashEntry(session,key)
+  if(active){
+   const origin=kind==='passages'?item.origin:null
+   if(origin&&(fixed(origin)||Object.hasOwn(session.projects,origin)))open(origin,item.a)
+   else open('new')
+  }else{
+   try{if(localStorage.getItem('sonic.montage.last')===key)localStorage.setItem('sonic.montage.last',id)}catch{}
+   showList();paint()
+  }
+  msg('“'+item.title+'” moved to Trash. Restore it below My arrangements.')
+  save()
+ })
+}
+function showTrash(){
+ const body=$('body')
+ body.replaceChildren()
+ el('h2',body,'Trash')
+ const list=el('div',body,'','trashList')
+ for(const [key,{kind,item}] of Object.entries(session.trash).reverse()){
+  const row=el('div',list,'','savedItem')
+  const info=el('div',row)
+  el('small',info,kind==='passages'?'Saved passage':'Arrangement')
+  el('div',info,item.title)
+  el('div',info,describeItem(kind,item),'quiet')
+  const restore=el('button',row,'Restore')
+  restore.setAttribute('aria-label','Restore “'+item.title+'”')
+  restore.onclick=()=>{
+   restoreEntry(session,key)
+   $('modal').close()
+   showList();paint();save()
+   $(kind==='projects'?'versions':'passages').firstElementChild?.scrollIntoView({block:'nearest'})
+   msg('Restored “'+item.title+'”.')
+  }
+ }
+ $('modal').showModal()
+}
+$('trash').onclick=showTrash
 function open(key,at){
+ pendingFlock=false
  stop();id=key;inPoint=null
- project=sources.has(id)?original(sources.get(id)):passage(id)?session.passages[id].project:session.projects[id]
- pos=at??0;sel={row:-1,a:pos,b:pos}
+ project=key==='new'?{title:'Untitled arrangement',length:0,base:null,markers:[],rows:[]}
+  :sources.has(id)?original(sources.get(id)):passage(id)?session.passages[id].project:session.projects[id]
+ pos=clamp(at??0,0,project.length);sel={row:-1,a:pos,b:pos}
  if(passage(id))sel.b=project.length
- view=0;span=Math.max(project.length,rate);undo=[];redo=[]
+ view=0;span=project.length||rate;undo=[];redo=[]
  loop=false;moving=false
  $('rows').scrollTop=0
  history.replaceState(null,'','#'+key)
- msg(passage(id)?'From '+session.passages[id].sourceTitle+' at '+time(session.passages[id].a)+' · '+(session.passages[id].note||'Edit to create a new arrangement.'):'Click a scene, drag across a waveform or use I and O while listening to mark a passage.')
+ try{localStorage.setItem('sonic.montage.last',key)}catch{}
+ msg(!project.rows.length?'Choose an instrument to start your arrangement.':passage(id)?'From '+session.passages[id].sourceTitle+' at '+time(session.passages[id].a)+' · '+(session.passages[id].note||'Edit to create a new arrangement.'):'Click a take to select it. Drag its number to move it, or drag the waveform to select part of it.')
  render()
 }
 function newVersion(pr,title){
@@ -254,32 +357,43 @@ function newVersion(pr,title){
  session.projects[key]={...pr,title}
  open(key);save()
 }
+const needsPartialFades=pr=>pr.rows.some(r=>r.clips.some(c=>c.head>c.span||c.tail>c.span))
 function commit(fn,notice,live=false){
  const orderOnly=live==='order'
  const was=transport.running&&live&&!orderOnly
  const pr=clone(project),before=clone(sel)
+ let selection
  try{
-  const selection=fn(pr)
+  numberTakes(pr)
+  selection=fn(pr)
+  numberTakes(pr)
+  if(!health.partialFades&&needsPartialFades(pr)&&!needsPartialFades(project))
+   throw Error('Restart Sonic Laboratory and refresh before adding a second fade across this split. No changes saved.')
   if(pr.length>3600*rate||pr.rows.length>180||pr.rows.reduce((s,r)=>s+r.clips.length,0)>6000)throw Error('Arrangement exceeds one hour, 180 tracks or 6000 clips.')
-  if(selection)sel=selection
  }catch(e){msg(e.message,true);return}
- if(!orderOnly)stop()
- if(fixed(id)){
+ // A newly selected track may exist only in pr. Refresh controls once, in
+ // render(), after installing the project and its selection together.
+ if(!orderOnly)transport.stop()
+ if(fixed(id)||id==='new'){
+  const isCopy=fixed(id)
   id=crypto.randomUUID()
-  pr.title+=' · Edit'
+  if(isCopy)pr.title+=' · Edit'
   history.replaceState(null,'','#'+id)
+  try{localStorage.setItem('sonic.montage.last',id)}catch{}
  }
  undo.push({pr:project,sel:before,pos});if(undo.length>60)undo.shift()
  redo=[];project=pr;session.projects[id]=pr
+ if(selection)sel=selection
  if(!orderOnly)inPoint=null
  if(!live)pos=sel.a
  if(sel.b>pr.length)sel.b=pr.length
  pos=clamp(pos,0,pr.length)
- if(span>=undo.at(-1).pr.length){span=Math.max(rate,pr.length);view=0}
+ if(span>=undo.at(-1).pr.length||span>pr.length){span=pr.length||rate;view=0}
+ else if(!live&&(pos<view||pos>=view+span))view=Math.round(pos-span*.15)
  view=clamp(view,0,Math.max(0,pr.length-span))
  msg(notice);render();save()
  if(!live&&typeof sel.row==='number'&&sel.row>=0)lanes[sel.row]?.track.scrollIntoView({block:'nearest'})
- if(was)start(soloPreview,contextPreview)
+ if(was)start(soloPreview,contextPreview,true)
  return true
 }
 function recall(from,to){
@@ -288,7 +402,7 @@ function recall(from,to){
  to.push({pr:project,sel:clone(sel),pos})
  const prev=from.pop()
  project=session.projects[id]={...prev.pr,title:project.title};pos=prev.pos;sel=prev.sel
- view=0;span=Math.max(project.length,rate);render();save();msg('Restored this version.')
+ view=0;span=project.length||rate;render();save();msg('Restored this version.')
 }
 function picked(i){return sel.row===-1||sel.row===i||Array.isArray(sel.row)&&sel.row.includes(i)}
 function choose(i,multi=false){
@@ -297,6 +411,30 @@ function choose(i,multi=false){
  if(row===null)sel={row:-1,a:pos,b:pos}
  else sel.row=row
  paint()
+}
+$('deleteTracks').onclick=()=>{
+ if(sel.row===-1||drag)return
+ const source=project,rows=clone(sel.row),tracks=project.rows.filter((_,i)=>picked(i))
+ const label=$('deleteTracks').textContent
+ const removeSelected=()=>{
+  if(project!==source)return
+  commit(pr=>deleteTracks(pr,rows,pos),(tracks.length===1?tracks[0].name:tracks.length+' tracks')+' removed. Undo to restore.')
+ }
+ if(!tracks.some(r=>r.clips.length))return removeSelected()
+ const body=$('body')
+ body.replaceChildren()
+ el('h2',body,tracks.length===1?'Delete the entire track?':'Delete '+tracks.length+' entire tracks?')
+ el('p',body,'This removes all takes on these tracks from this arrangement, including anything outside the selected time.')
+ const list=el('ul',body,'','deletionList')
+ for(const r of tracks)el('li',list,(project.rows.indexOf(r)+1)+'. '+r.name+' · '+r.clips.length+(r.clips.length===1?' take':' takes'))
+ confirmDelete(label,removeSelected)
+}
+function confirmDelete(label,confirm){
+ const buttons=el('div',$('body'),'','line')
+ const cancel=el('button',buttons,'Cancel')
+ cancel.onclick=()=>$('modal').close()
+ el('button',buttons,label,'confirmDelete').onclick=()=>{$('modal').close();confirm()}
+ $('modal').showModal();cancel.focus()
 }
 function trackHandle(button,index,name){
  const rows=$('rows')
@@ -369,20 +507,29 @@ function render(){
  $('stereo').hidden=!(sources.has(id)&&!sources.get(id).verified)
  $('name').textContent=project.title
  $('total').textContent='/ '+time(project.length).slice(0,-4)
- fitTracks()
  $('tracks').textContent=project.rows.length+(project.rows.length===1?' track':' tracks')
  $('empty').hidden=project.rows.length>0
+ document.querySelector('.tools').hidden=!project.rows.length&&!buffer
+ $('preview').parentElement.hidden=!project.rows.length
+ $('empty').closest('.board').classList.toggle('noTracks',!project.rows.length)
+ fitTracks()
  cancelOrder?.()
  $('rows').replaceChildren();lanes=[]
  const any=project.rows.some(r=>r.solo)
  project.rows.forEach((r,i)=>{
-  const tint=color[Math.max(0,r.clips[0]?.i??i)%color.length]
+  const tint=color[Math.max(0,r.instrument?i:r.clips[0]?.i??i)%color.length]
   const track=el('div',$('rows'),'','track')
   const channel=el('div',track,'','channel');channel.style.setProperty('--color',tint)
   const pick=el('button',channel,r.name,'pick')
   trackHandle(pick,i,r.name)
+  channel.onclick=e=>{if(e.target===channel||e.target===toggles)choose(i,e.shiftKey)}
   const toggles=el('div',channel,'','toggles')
-  if(performanceUI?.playable(r)){
+  if(melodies?.has(r)){
+   const edit=el('button',toggles,'Play / edit','goLive')
+   edit.title='Play or reshape '+r.name
+   edit.onclick=()=>melodies.edit(i)
+  }
+  if(performanceUI?.playable(r)&&!melodies?.has(r)){
    const live=el('button',toggles,'Live','goLive')
    live.title='Play '+r.name+' in the selected time or current scene'
    live.setAttribute('aria-label',live.title)
@@ -439,19 +586,124 @@ function highlights(c,w,h){
  c.fillStyle=sel.row===-1?'#f4e6bb21':'#f9cd7145';c.fillRect(w*fraction(sel.a),0,w*(sel.b-sel.a)/span,h)
  c.fillStyle='#fff1c5';for(const t of [sel.a,sel.b])c.fillRect(w*fraction(t),0,1,h)
 }
+function takeLabel(clip,index){
+ return 'Take '+(clip.takeNumber??index+1)
+}
+function badge(clip,index,left,right,w,h){
+ const x=Math.max(0,left)+1,room=Math.min(right,w)-x-1
+ if(room<10)return null
+ const label=takeLabel(clip,index)
+ const short=String(clip.takeNumber??index+1)
+ const gain=clip.gain?' '+clip.gain+'dB':''
+ const text=room<6*label.length+8?short:room<6*(label+gain).length+8?label:label+gain
+ return {x,y:2,width:Math.min(room,6*text.length+8),height:Math.min(13,Math.floor(h*.43)),text}
+}
+let soundDraft=null,rangeKey=''
+const soundFields=[]
+for(const [key,name,unit] of [['gain','Volume','dB'],['head','Fade in','s'],['tail','Fade out','s']]){
+ const box=el('div',$('takeControls'),'','takeField')
+ const label=el('label',box,name)
+ const slider=el('input',box)
+ slider.type='range';slider.id='take-'+key;label.htmlFor=slider.id
+ const value=el('input',box)
+ value.type='number';value.step='any';value.setAttribute('aria-label',name+' ('+(unit==='s'?'seconds':'dB')+')')
+ el('span',box,unit)
+ const reset=el('button',box,'↺')
+ reset.title=key==='gain'?'Reset volume to 0 dB':'Remove '+name.toLowerCase()
+ reset.setAttribute('aria-label',reset.title)
+ soundFields.push({key,slider,value,reset,box,unit})
+ function edit(raw,finish){
+  const index=wholeIndex()
+  if(index<0)return
+  const source=project.rows[sel.row].clips[index]
+  const n=key==='gain'?clamp(raw,-80,24):clamp(round(raw),0,source.len)
+  const patch={[key]:n}
+  const clip={...source}
+  setTakeSettings(clip,patch)
+  if(!finish){
+   soundDraft={source,clip}
+   paint()
+   return
+  }
+  soundDraft=null
+  if(takeSettings(source)[key]===n){paint();return}
+  const notice=takeLabel(source,index)+' · '+name+' '+(key==='gain'?n+' dB':n?soundSeconds(n)+' s':'off')
+  if(!commit(pr=>{setTakeSettings(pr.rows[sel.row].clips[index],patch)},notice,true))paint()
+ }
+ slider.oninput=()=>edit(slider.valueAsNumber,false)
+ slider.onchange=()=>edit(slider.valueAsNumber,true)
+ slider.onpointercancel=()=>{soundDraft=null;paint()}
+ value.onchange=()=>{
+  if(Number.isFinite(value.valueAsNumber)){edit(value.valueAsNumber,true);value.value=value.defaultValue}
+  else {value.value=value.defaultValue;paint()}
+ }
+ value.onkeydown=e=>{
+  if(e.key==='Enter')value.blur()
+  if(e.key==='Escape'){value.value=value.defaultValue;value.blur();paint()}
+ }
+ reset.onclick=()=>edit(0,true)
+}
+function soundSeconds(frames){
+ return Number((frames/rate).toFixed(frames<rate/100?5:3))
+}
+function showSound(index){
+ const single=index>=0,range=sel.a!==sel.b
+ $('takeControls').hidden=!single
+ $('rangeControls').hidden=single||!range
+ $('soundTip').hidden=range
+ const stamp=[id,sel.row,sel.a,sel.b].join('/')
+ if(stamp!==rangeKey){
+  rangeKey=stamp
+  $('db').value=0;$('fi').value=$('fo').value=''
+ }
+ const source=single?project.rows[sel.row].clips[index]:null
+ if(soundDraft?.source!==source)soundDraft=null
+ if(!single)return
+ const c=soundDraft?.clip??source,settings=takeSettings(c)
+ for(const {key,slider,value,reset,box,unit} of soundFields){
+  const volume=key==='gain',amount=volume?settings.gain:soundSeconds(settings[key])
+  const partial=!volume&&settings[key]&&(settings[key]!==c[key]||c[key]>c.len)
+  const description=partial?'Part of a '+soundSeconds(c[key])+' s fade. Change the duration to start a new fade from this edge.':''
+  box.title=description
+  box.classList.toggle('partial',!!partial)
+  slider.min=value.min=volume?-80:0
+  slider.max=value.max=volume?24:soundSeconds(c.len)
+  slider.step=volume?'0.5':'any'
+  if(soundDraft?.source!==source||document.activeElement!==slider)slider.value=amount
+  slider.setAttribute('aria-valuetext',amount+' '+unit+(partial?' remaining from original fade':''))
+  if(document.activeElement!==value||value.defaultValue!==String(amount)){
+   value.defaultValue=amount;value.value=amount
+  }
+  reset.disabled=!settings[key]
+ }
+}
+function wholeIndex(){
+ if(!Number.isInteger(sel.row)||sel.row<0||sel.a===sel.b)return -1
+ return project.rows[sel.row]?.clips.findIndex(c=>c.at===sel.a&&c.at+c.len===sel.b)??-1
+}
+function grip(w){
+ if(sel.row===-1||sel.a===sel.b||!selectionHasAudio())return null
+ const left=Math.max(0,w*fraction(sel.a)),right=Math.min(w,w*fraction(sel.b))
+ if(right<=left||w<32)return null
+ const width=clamp(right-left-16,20,32)
+ return {x:clamp((left+right-width)/2,0,w-width),width}
+}
 function paint(){
  if(!project)return
  controls()
  for(const k of ['a','b'])if(document.activeElement!==$(k))$(k).value=time(sel[k])
  $('scope').textContent=sel.row===-1?'All tracks':Array.isArray(sel.row)?sel.row.length+' instruments':project.rows[sel.row]?.name||''
+ const selected=wholeIndex()
+ showSound(selected)
+ $('takeName').textContent=selected<0?'':'· '+takeLabel(project.rows[sel.row].clips[selected],selected)
  $('length').textContent=time(sel.b-sel.a)+' selected'
  pressed($('all'),sel.row===-1);pressed($('mode'),moving)
  $('mode').textContent=moving?'Move ⇄':'Select ⇄'
  $('rows').classList.toggle('moving',moving)
- $('ruler').title=moving?'Drag the selected all-track range on this ruler to reorder the piece.':'Drag a range for all tracks. Drag a gold handle to adjust either edge.'
+ $('ruler').title='Click to set the playhead · Drag to select all tracks · Drag a gold edge to trim the selection · Drag the gold grip to move it'
  const [r,w,h]=surface($('ruler'))
  r.font='10px Menlo, monospace';r.fillStyle='#bac7d7'
- const step=round([.05,.1,.2,.5,1,2,5,10,15,30,60,120,300,600,1200].find(s=>s*w*rate/span>=62)??1800)
+ const step=round([.01,.02,.05,.1,.2,.5,1,2,5,10,15,30,60,120,300,600,1200].find(s=>s*w*rate/span>=62)??1800)
  for(let t=Math.ceil(view/step)*step;t<view+span;t+=step){
   const x=w*fraction(t)
   r.fillRect(x,h-5,1,5);r.fillText(time(t).slice(0,step>=rate?-4:-1),x+3,15)
@@ -463,6 +715,13 @@ function paint(){
    r.beginPath();r.moveTo(x,0);r.lineTo(x+sign*9,0);r.lineTo(x,10);r.closePath()
    r.fillStyle='#ffdc96';r.fill()
   }
+ }
+ const handle=grip(w)
+ if(handle){
+  const center=handle.x+handle.width/2
+  r.fillStyle='#ffdc96';r.fillRect(handle.x,h-12,handle.width,12)
+  r.fillStyle='#463522'
+  for(const delta of [-4,0,4])r.fillRect(center+delta-1,h-9,2,6)
  }
  if(drag?.section){
   const x=fraction(drag.to)*w
@@ -481,9 +740,12 @@ function paint(){
  lanes.forEach(({canvas,track,tint},i)=>{
   const [c,w,h]=surface(canvas),row=project.rows[i]
   track.classList.toggle('picked',picked(i)&&sel.row!==-1)
+  pressed(track.querySelector('.pick'),picked(i)&&sel.row!==-1)
   c.fillStyle='#344150';c.fillRect(0,h/2,w,1)
-  row.clips.forEach((clip,j)=>{
-   const at=drag?.row===i&&drag.move===j?drag.to:clip.at
+  row.clips.forEach((original,j)=>{
+   const active=sel.row===i&&selected===j
+   const clip=active&&soundDraft?.source===original?soundDraft.clip:original
+   const at=drag?.track===i&&drag.move===j?drag.to:clip.at
    const left=w*fraction(at),right=w*fraction(at+clip.len)
    if(right<0||left>w)return
    const srcWork=sources.get(clip.p)
@@ -503,14 +765,25 @@ function paint(){
     const last=Math.min(part.wave.length,Math.ceil(Math.min(base+clip.len,base+k+span/w)/2400))
     let v=0
     for(let n=Math.floor(src);n<last;n++)v=Math.max(v,part.wave[n])
-    const u=clip.offset+k
-    const fade=Math.min(1,clip.head?u/clip.head:1,clip.tail?(clip.span-u)/clip.tail:1)
+    const fade=fadeAt(clip,k)
     const amp=Math.min(h/2-3,v/255*g*(h/2-3)*fade)
     c.fillRect(px,h/2-amp,1,2*amp)
    }
-   if((clip.take||clip.p!==project.base||clip.gain)&&right-left>38){
-    c.fillStyle='#14212bec';c.fillRect(Math.max(0,left)+1,2,Math.min(right-left-2,66),12)
-    c.fillStyle='#fff';c.font='10px Menlo';c.fillText((clip.take?'My take':clip.p)+(clip.gain?' '+clip.gain+'dB':''),Math.max(0,left)+3,12,Math.min(63,right-left-4))
+   if(active&&(clip.head||clip.tail)){
+    c.beginPath()
+    for(let x=Math.max(0,left);x<=Math.min(w,right);x++){
+     const f=fadeAt(clip,clamp((x-left)*span/w,0,clip.len-1))
+     c.lineTo(x,h-3-(h-6)*f)
+    }
+    c.strokeStyle='#ffe2a6';c.lineWidth=1.5;c.stroke();c.lineWidth=1
+   }
+   c.fillStyle='#101823';c.fillRect(left,0,1,h)
+   c.fillStyle=tint;c.fillRect(left+1,1,1,h-2)
+   const tag=badge(clip,j,left,right,w,h)
+   if(tag){
+    c.fillStyle=active?'#ffdc96':'#14212bf5';c.fillRect(tag.x,tag.y,tag.width,tag.height)
+    c.fillStyle=active?'#282118':'#edf3f9';c.font=Math.min(10,tag.height-1)+'px Menlo, monospace'
+    c.fillText(tag.text,tag.x+2,tag.y+tag.height-2,tag.width-4)
    }
   })
   c.fillStyle='#adbacc24';for(const m of project.markers)c.fillRect(fraction(m.at)*w,0,1,h)
@@ -549,44 +822,54 @@ function edgeAt(t,width){
  if(Math.min(da,db)*width/span>7)return null
  return da<db?'a':'b'
 }
-function canSlide(row,t){
- return row>=0&&picked(row)&&sel.row!==-1&&sel.a<sel.b&&t>=sel.a&&t<sel.b
+function selectionHasAudio(){
+ return project.rows.some((r,i)=>picked(i)&&r.clips.some(c=>c.at<sel.b&&c.at+c.len>sel.a))
+}
+function actionAt(canvas,row,e,t){
+ const w=canvas.clientWidth
+ if(row===-1){
+  const handle=grip(w)
+  if(handle&&e.offsetY>=canvas.clientHeight-12&&e.offsetX>=handle.x&&e.offsetX<handle.x+handle.width){
+   const idx=wholeIndex()
+   return idx>=0?{move:idx,track:sel.row,to:sel.a}:{slide:true,to:sel.a}
+  }
+  if(moving&&sel.row===-1&&sel.b>sel.a&&t>=sel.a&&t<=sel.b)return {section:true,to:t}
+  const edge=edgeAt(t,w)
+  return edge?{edge}:{}
+ }
+ if(e.altKey||e.shiftKey)return {}
+ const clips=project.rows[row].clips
+ if(sel.row!==-1&&picked(row)&&sel.a<=t&&t<sel.b&&wholeIndex()<0&&selectionHasAudio())return {slide:true,to:sel.a}
+ const idx=clips.findIndex(c=>c.at<=t&&t<c.at+c.len)
+ if(idx>=0){
+  const c=clips[idx]
+  const tag=badge(c,idx,w*fraction(c.at),w*fraction(c.at+c.len),w,canvas.clientHeight)
+  if(tag&&e.offsetY>=tag.y&&e.offsetY<tag.y+tag.height&&e.offsetX>=tag.x&&e.offsetX<tag.x+tag.width)
+   return {move:idx,track:row,to:c.at}
+ }
+ if(moving){
+  if(idx>=0)return {move:idx,track:row,to:clips[idx].at}
+ }
+ return {}
 }
 function listen(canvas,row){
  canvas.onpointerdown=e=>{
-  if(e.button!==0||drag)return
+  if(e.button!==0||drag||!e.isPrimary)return
   if(row>=0&&e.shiftKey){choose(row,true);return}
   stop();inPoint=null;canvas.setPointerCapture(e.pointerId)
   const t=frame(e,canvas)
-  const idx=row<0?-1:project.rows[row].clips.findIndex(c=>c.at<=t&&t<c.at+c.len)
-  drag={row,t,x:e.clientX,previous:clone(sel),pos}
-  if(!e.altKey&&canSlide(row,t)){
-   drag.slide=true;drag.to=sel.a;canvas.style.cursor='grabbing'
-   return
-  }
-  const edge=row===-1&&edgeAt(t,canvas.clientWidth)
-  if(row===-1&&moving&&sel.row===-1&&sel.b>sel.a&&t>=sel.a&&t<=sel.b){
-   drag.section=true;drag.to=t;return
-  }
-  if(edge){drag.edge=edge;return}
-  if(row>=0&&moving&&idx>=0&&!e.altKey){
-   drag.move=idx;drag.to=project.rows[row].clips[idx].at
-  }else{
-   sel={row,a:t,b:t};pos=t
-   if(idx>=0){
-    const c=project.rows[row].clips[idx]
-    msg(project.rows[row].name+' · '+sources.get(c.p).title+' · Source '+time(c.in+t-c.at)+' · '+c.gain+' dB')
-   }
-  }
-  paint()
+  drag={row,t,x:e.clientX,y:e.clientY,previous:clone(sel),pos,...actionAt(canvas,row,e,t)}
  }
  canvas.onpointermove=e=>{
-  if(!drag&&row>=0)canvas.style.cursor=!e.altKey&&!e.shiftKey&&(canSlide(row,frame(e,canvas))||moving)?'grab':'crosshair'
-  if(!drag&&row===-1){
-   const t=frame(e,canvas)
-   canvas.style.cursor=moving&&sel.row===-1&&t>=sel.a&&t<=sel.b?'grab':edgeAt(t,canvas.clientWidth)?'ew-resize':'crosshair'
+  if(!drag){
+   const action=actionAt(canvas,row,e,frame(e,canvas))
+   canvas.style.cursor=action.edge?'ew-resize':action.move!=null||action.slide||action.section?'grab':'crosshair'
+   return
   }
-  if(!drag||!canvas.hasPointerCapture(e.pointerId))return
+  if(!canvas.hasPointerCapture(e.pointerId))return
+  if(!drag.started&&Math.abs(e.clientX-drag.x)<3&&(row<0||drag.move!=null||drag.slide||Math.abs(e.clientY-drag.y)<3))return
+  drag.started=true
+  if(drag.slide||drag.move!=null||drag.section)canvas.style.cursor='grabbing'
   const t=frame(e,canvas)
   if(drag.slide){
    drag.to=clamp(sel.a+t-drag.t,0,3600*rate-(sel.b-sel.a))
@@ -602,7 +885,7 @@ function listen(canvas,row){
    else sel.b=Math.max(sel.a+1,t)
    pos=sel[drag.edge]
   }else if(drag.move!=null){
-   const c=project.rows[row].clips[drag.move]
+   const c=project.rows[drag.track].clips[drag.move]
    drag.to=Math.max(0,c.at+t-drag.t)
    pos=drag.to
   }else{
@@ -614,50 +897,70 @@ function listen(canvas,row){
     const last=lanes.findIndex(l=>l.track.getBoundingClientRect().bottom>y)
     sel.row=rowRange(row,last<0?lanes.length-1:last)
    }
+   else sel.row=-1
    sel.a=Math.min(drag.t,t);sel.b=Math.max(drag.t,t);pos=sel.a
   }
   paint()
  }
  canvas.onpointerup=e=>{
-  if(!drag)return
-  const {move:idx,t,x,to,edge,section,slide:sliding,pos:before}=drag;drag=null
-  if(sliding){
-   canvas.style.cursor='grab';pos=before
-   if(Math.abs(e.clientX-x)>2&&to!==sel.a){
-    commit(pr=>slide(pr,sel,to),'Moved on the selected tracks only. Undo to restore the previous audio.')
-   }else pos=t
-   paint();return
-  }
-  if(section){
+  if(!drag||!canvas.hasPointerCapture(e.pointerId))return
+  if(drag.started||e.clientX!==drag.x||e.clientY!==drag.y)canvas.onpointermove(e)
+  const {move:idx,track,t,to,edge,section,slide:sliding,pos:before,started}=drag
+  drag=null;canvas.style.cursor=''
+  if(!started){
+   const take=row>=0?takeAt(project,row,t):null
+   sel=take??{row:row<0?sel.row:row,a:t,b:t}
    pos=sel.a
-   if(Math.abs(e.clientX-x)>2)commit(pr=>moveSection(pr,sel,to),'Moved the entire passage. The piece keeps its duration.')
-   paint();return
-  }
-  if(edge){pos=Math.abs(e.clientX-x)>1?sel.a:sel[edge];paint();return}
-  if(idx!=null&&Math.abs(e.clientX-x)>2){
-   commit(pr=>move(pr,row,idx,to),'Clip moved.');pos=sel.a
-  }else if(Math.abs(e.clientX-x)<3){
-   sel={row,a:t,b:t};pos=t
-  }
+   msg(take?'Drag the number to move this take. Drag the waveform to select a smaller part.':'Playhead at '+time(t)+'.')
+  }else if(sliding||section||idx!=null){
+   pos=before
+   const count=project.rows.length
+   if(sliding&&to!==sel.a)commit(pr=>moveSelection(pr,sel,to),'Selected music moved to its own take.')
+   if(section)commit(pr=>moveSection(pr,sel,to),'Moved the entire passage. The piece keeps its duration.')
+   if(idx!=null&&to!==project.rows[track].clips[idx].at)commit(pr=>move(pr,track,idx,to),'Take moved.')
+   if(project.rows.length>count)msg('Both takes play together. The moved music is on a layer below its source.')
+  }else if(edge)pos=sel.a
+  else if(sel.row===-1)msg('Select Move to reorder this passage on the ruler.')
+  else msg('Drag inside the selection to move it. Option-drag to select again.')
   paint()
  }
- canvas.onpointercancel=()=>{if(drag){pos=drag.pos;sel=drag.previous;drag=null;paint()}}
- canvas.ondblclick=e=>{
-  if(row<0||e.shiftKey)return
-  const t=frame(e,canvas)
-  const c=project.rows[row].clips.find(c=>c.at<=t&&t<c.at+c.len)
-  if(c){sel={row,a:c.at,b:c.at+c.len};pos=sel.a;paint()}
+ canvas.onlostpointercapture=canvas.onpointercancel=()=>{
+  if(drag&&drag.row===row){pos=drag.pos;sel=drag.previous;drag=null;canvas.style.cursor='';paint()}
  }
 }
 listen($('ruler'),-1)
 function pan(e){view=clamp(Math.round(frame(e,$('nav'),true)-span/2),0,Math.max(0,project.length-span));paint()}
 $('nav').onpointerdown=e=>{$('nav').setPointerCapture(e.pointerId);pan(e)}
 $('nav').onpointermove=e=>{if($('nav').hasPointerCapture(e.pointerId))pan(e)}
-function zoom(x){
- const total=Math.max(rate,project.length)
- span=clamp(Math.round(span*x),rate,total)
- view=clamp(Math.round(pos-span*.35),0,total-span)
+function zoom(factor,anchor){
+ if(!project?.length||drag)return
+ const here=pos>=view&&pos<=view+span?pos:view+span/2
+ ;({view,span}=zoomWindow(view,span,project.length,factor,anchor??here))
  paint()
+}
+document.querySelector('.board').addEventListener('wheel',e=>{
+ if(!e.ctrlKey||!project?.length||!e.target.matches('.lane canvas,#ruler'))return
+ e.preventDefault()
+ zoom(Math.exp(clamp(e.deltaY,-60,60)*.012),frame(e,e.target))
+},{passive:false})
+function expandScore(on){
+ full=on
+ document.body.classList.toggle('fullScore',full)
+ pressed($('fullScore'),full)
+ $('fullScore').textContent=full?'↙ Restore score':'⛶ Expand score'
+ $('fullScore').title=full?'Restore the previous view (Esc)':'Use the full window for tracks'
+ fitTracks();paint()
+}
+$('fullScore').onclick=()=>expandScore(!full)
+$('extendScore').onclick=()=>{
+ const left=3600-project.length/rate
+ modal('Add time at the end','Add time',text=>{
+  const extra=parse(text)/rate
+  const notice=extra>120?'Time added. The first two minutes are selected for editing.':'Empty time selected. Use Play / edit on a track to continue.'
+  if(commit(pr=>extendScore(pr,extra),notice)){
+   if(sel.a<view||sel.b>view+span)$('focus').click()
+  }
+ },String(Math.min(16,left)),'Duration in seconds or minutes and seconds')
 }
 function setRange(){
  const read=k=>$(k).value===time(sel[k])?sel[k]:parse($(k).value)
@@ -728,7 +1031,7 @@ $('remember').onclick=()=>{
 $('works').onclick=()=>{favorites=false;showList()}
 $('stars').onclick=()=>{favorites=true;showList()}
 $('all').onclick=()=>choose(-1)
-$('mode').onclick=()=>{moving=!moving;paint();msg(moving?'Drag the selected whole passage on the time ruler to reorder it, or drag a split clip in its lane.':'Drag to select a time range.')}
+$('mode').onclick=()=>{moving=!moving;paint();msg(moving?'Drag a take or a selection to move it. Overlaps play together. Drag an all-track range on the ruler to reorder.':'Drag the waveform to select a range or a take number to move the whole take.')}
 $('play').onclick=()=>start(false)
 $('hear').onclick=()=>start(true)
 $('context').onclick=()=>start(false,true)
@@ -738,7 +1041,7 @@ $('undo').onclick=()=>recall(undo,redo)
 $('redo').onclick=()=>recall(redo,undo)
 $('compact').onclick=()=>{compact=!compact;fitTracks();paint()}
 $('focus').onclick=()=>{
- span=clamp(Math.round((sel.b-sel.a)*1.15),rate,Math.max(rate,project.length))
+ span=clamp(Math.round((sel.b-sel.a)*1.15),Math.min(round(.1),project.length),project.length)
  view=clamp(Math.round((sel.a+sel.b-span)/2),0,Math.max(0,project.length-span))
  paint()
 }
@@ -751,7 +1054,7 @@ function grab(){
 }
 $('takeover').onclick=()=>perform(clone(sel))
 function perform(range){
- if(!performanceUI)return
+ if(!performanceUI){location.href='http://127.0.0.1:8800/'+location.hash;return}
  stop()
  performanceUI.stage(project,range,(row,key,n,wave)=>{
   return commit(pr=>{
@@ -766,9 +1069,10 @@ $('repeat').onclick=()=>commit(pr=>sel.row===-1?paste(pr,copy(pr,sel),sel.b,true
  sel.row===-1?'Inserted a repeat across the timeline.':'Repeated on the selected tracks only. Undo to restore the previous audio.')
 $('cut').onclick=()=>{if(grab())commit(pr=>{remove(pr,sel,true);return {...sel,b:sel.a}},'Cut to clipboard.')}
 $('clear').onclick=()=>commit(pr=>remove(pr,sel),'Selection silenced.')
-$('split').onclick=()=>commit(pr=>split(pr,sel),'Clip edges split. Use Move to reposition individual clips.')
+$('split').onclick=()=>commit(pr=>split(pr,sel),'Takes split. Drag a number to move a take.')
 $('apply').onclick=()=>{
- const field=k=>$(k).value===''?null:round(clamp(Number($(k).value),0,sel.b-sel.a>0?(sel.b-sel.a)/rate:0))
+ const field=k=>$(k).value===''?null:round(clamp(Number($(k).value),0,(sel.b-sel.a)/rate))
+ if(!Number($('db').value)&&!$('fi').value&&!$('fo').value)return msg('Enter a volume change or fade before applying.')
  commit(pr=>adjust(pr,sel,Number($('db').value),field('fi'),field('fo')),'Range adjusted.')
  $('fi').value=$('fo').value='';$('db').value='0'
 }
@@ -776,16 +1080,21 @@ $('expand').onclick=()=>commit(pr=>{expand(pr,sources);return {...sel,row:-1}},'
 $('replace').onclick=()=>commit(pr=>replace(pr,buffer,sel),sel.row===-1?'Replaced the passage and shifted the following music.':'Replaced only the selected lanes. Other voices kept their timing.')
 $('insert').onclick=()=>commit(pr=>paste(pr,buffer,pos,true),'Inserted and moved later material to the right.')
 $('layer').onclick=()=>commit(pr=>layer(pr,buffer,pos),'Added a new layer at the playhead.')
-function modal(title,action,callback,suggestion){
+function modal(title,action,callback,suggestion,label='Arrangement name'){
  const body=$('body');body.replaceChildren()
  el('h2',body,title)
  const form=el('form',body)
  let input
- if(suggestion){input=el('input',form);input.value=suggestion;input.maxLength=120;input.required=true;input.setAttribute('aria-label','Arrangement name')}
+ if(suggestion){
+  if(label!=='Arrangement name')el('p',form,'Enter seconds or minutes and seconds (1:30).')
+  input=el('input',form);input.value=suggestion;input.maxLength=120;input.required=true;input.setAttribute('aria-label',label)
+ }
  const btn=el('button',form,action);btn.id='confirm'
  form.onsubmit=e=>{e.preventDefault();$('modal').close();callback(input?.value.trim()||suggestion)}
  $('modal').showModal();input?.select()
 }
+$('newScore').onclick=()=>create('blank')
+$('firstInstrument').onclick=()=>$('compose').click()
 function create(kind){
  const pr=kind==='fork'?clone(project):{rows:[],length:0,markers:[],base:null}
  if(kind==='seed')paste(pr,buffer,0)
@@ -798,7 +1107,7 @@ $('help').onclick=()=>{$('body').replaceChildren($('guide').content.cloneNode(tr
 async function download(data,title){
  msg('Rendering a stereo WAV at 48 kHz and 24 bits…')
  try{
-  const r=await post('/export',data)
+  const r=await post('./export',data)
   const a=el('a',document.body)
   a.href=URL.createObjectURL(await r.blob());a.download=title.replaceAll('/','-')+'.wav'
   a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000)
@@ -815,10 +1124,11 @@ $('download').onclick=()=>{
  download({project:pr,start:sel.a,size:sel.b-sel.a},project.title+' · '+$('scope').textContent+' '+time(sel.a).replace(':','-'))
 }
 window.onkeydown=e=>{
- if(e.target.closest('input,textarea')||$('modal').open||$('stage').open||!project)return
+ if(document.querySelector('#melody[open],#pearlRoom[open],#flockRoom[open]')||e.target.closest('input,textarea')||$('modal').open||$('library').open||$('chooser').open||$('stage').open||!project)return
  const key=e.key.toLowerCase()
  if(cancelOrder){if(e.key==='Escape')cancelOrder();return}
  if(e.key==='Escape'&&drag){pos=drag.pos;sel=drag.previous;drag=null;paint();return}
+ if(e.key==='Escape'&&full){expandScore(false);return}
  if(e.code==='Space'&&!e.repeat){e.preventDefault();if(transport.running)stop();else start();return}
  if(!e.ctrlKey&&!e.metaKey){
   if(!e.repeat&&!e.altKey&&(key==='i'||key==='o'))mark(key==='i'?'in':'out')
@@ -829,10 +1139,51 @@ window.onkeydown=e=>{
 }
 window.addEventListener('resize',()=>{if(project){fitTracks();paint()}})
 new ResizeObserver(()=>paint()).observe($('ruler'))
-const initial=location.hash.slice(1)
-if(catalog.works.length){
+new ResizeObserver(()=>{if(full&&project){fitTracks();paint()}}).observe($('rows'))
+const [initial,delivery]=location.hash.slice(1).split('~')
+melodies=health.melody?await (await import('./melody.mjs')).studio({
+ current:()=>({project,id,sel,pos}),stop,commit,msg,open,perform,
+ hasLibrary:health.library,session,save,
+ exists:key=>sources.has(key)||!!session.projects[key]||passage(key)
+}):null
+if(!performanceUI&&location.port==='8799'&&JSON.stringify(session).includes('"take":')){
+ location.replace('http://127.0.0.1:8800/'+location.hash)
+}else{
  const [key,seconds]=initial.split('@')
  const at=sources.has(key)&&Number(seconds)>=0&&Number(seconds)<480?round(Number(seconds)):undefined
- open(fixed(key)||Object.hasOwn(session.projects,key)?key:catalog.works[0].id,at)
+ if(key==='new'||(!catalog.works.length&&!fixed(key)&&!Object.hasOwn(session.projects,key))||/^new-(0[1-9]|[1-3]\d|40)$/.test(key)){
+  open('new');msg('Choose your first instrument. Your arrangement saves when you add a track.')
+  if(/^new-\d\d$/.test(key))melodies?.add('lab:'+key.slice(4))
+ }else open(fixed(key)||Object.hasOwn(session.projects,key)?key:catalog.works[0].id,at)
  status('Local · Ready')
-}else msg('No verified tracks available yet. Reload after rendering.',true)
+}
+
+pendingFlock=delivery==='flock'&&id==='04'&&!!document.querySelector('sonic-nav')
+const browse=delivery==='behaviors'&&!!document.querySelector('sonic-nav')
+if(melodies)melodies.start(pendingFlock||browse?undefined:delivery)
+if(browse)$('behaviors').click()
+openRequestedFlock()
+
+// Agent writes are additive. Only merge a contiguous sequence of those writes.
+// A save by a different editor must still trigger the normal revision conflict.
+async function mergeForks(){
+ const before=session.rev
+ const response=await fetch('./session')
+ if(!response.ok)return false
+ const remote=await response.json()
+ if(before!==session.rev||remote.rev<=before)return false
+ if(!mergeAdditions(session,remote))return false
+ showList()
+ return true
+}
+async function shareSelection(){
+ try{
+  if(document.hasFocus()&&id&&sel){
+   const rows=sel.row===-1?undefined:[].concat(sel.row)
+   const response=await post('/api/editor',{project:id,rev:session.rev,dirty:dirty||saving||!!drag||!!document.querySelector('dialog[open][data-unsaved]'),
+    start:sel.a/rate,end:sel.b/rate,rows,position:pos/rate})
+   if((await response.json()).rev>session.rev&&!dirty&&!saving&&!drag)await mergeForks()
+  }
+ }catch{}finally{setTimeout(shareSelection,1800)}
+}
+if(health.studioCommands&&location.pathname.startsWith('/montage/'))shareSelection()

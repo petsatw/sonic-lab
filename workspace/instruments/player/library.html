@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Instrument library · Sonic Laboratory</title>
+<link rel="stylesheet" href="/portal/home.css">
+<style>
+main{padding-top:clamp(26px,5vh,58px)}
+.intro{margin-bottom:26px;align-items:end}
+h1{font-size:clamp(36px,4vw,56px)}
+input,button{font:inherit;color:inherit;background:#151e27;border:1px solid #394650}
+input{font-size:15px;border-radius:9px;padding:13px 15px;width:min(100%,360px)}
+#filters{display:flex;flex-wrap:wrap;gap:6px}
+button{cursor:pointer;padding:8px 14px;font-size:14px;border-radius:22px}
+button[aria-pressed=true]{color:#0d2422;background:#a8e3ce;border-color:transparent}
+button:hover,input:focus{border-color:#a8e3ce}
+#count{font-size:13px;color:#a5b4c0;margin:18px 0 14px}
+#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,272px),1fr));gap:17px}
+article:nth-child(n){border-color:color-mix(in srgb,var(--tone) 19%,#1b232c)}
+article:focus-within,article:hover{border-color:var(--tone)}
+.feature{padding:12px 19px 0}
+.feature .over{color:var(--tone);font-size:10px;margin:0;letter-spacing:.14em}
+.art{display:grid;place-items:center;height:146px;overflow:hidden}
+canvas{width:200px;height:150px;mask-image:radial-gradient(ellipse closest-side,#000 74%,transparent 100%)}
+h2{font-size:29px}
+.feature p{margin-bottom:16px}
+.links{min-height:auto;padding:13px 16px;gap:5px}
+.links a{font-size:12px;max-width:100%;white-space:normal;overflow-wrap:anywhere}
+.links .special{color:var(--tone);border-color:currentColor}
+[hidden]{display:none}
+</style></head>
+<body><main>
+ <div class="intro"><div><p class="over">Play</p><h1>Instrument library</h1></div>
+ <input id="search" type="search" aria-label="Search instruments, scenes and mixes" placeholder="Search instruments, scenes and mixes"></div>
+ <div id="filters" role="group" aria-label="Browse instruments"></div>
+ <p id="count" role="status">Opening the library…</p>
+ <section id="grid" aria-label="Instruments"></section>
+ <p id="status" role="status"></p>
+</main>
+<script type="module" src="/instruments/library.mjs"></script></body></html>

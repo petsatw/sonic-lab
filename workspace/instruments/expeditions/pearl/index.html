@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#101818">
+<title>Pearl Tide · Sediment</title>
+<link rel="stylesheet" href="./style.css">
+</head>
+<body>
+<header>
+<a href="../" id="pearlBack"><span aria-hidden="true">←</span> Expeditions</a>
+<a href="/montage/#new-21" id="composePearl" hidden>Compose ↗</a>
+<div><span id="lamp"></span><span id="status" role="status">At rest</span>
+<button id="stop" aria-keyshortcuts="Escape"><span class="square"></span> Stop <kbd>esc</kbd></button></div>
+</header>
+<main>
+<section class="introduction">
+<div class="small kicker"><span class="insignia" aria-hidden="true">∴</span> Sediment</div>
+<h1>Pearl Tide</h1>
+<div class="mode" role="group" aria-label="Playing mode">
+<button id="marbles" aria-pressed="true" aria-keyshortcuts="M">Marbles</button>
+<button id="mallet" aria-pressed="false" aria-keyshortcuts="M">Mallet</button>
+</div>
+<p id="how"><strong>Tap</strong> for one pearl. <strong>Hold</strong> to pour, then move to guide the stream. <strong>Drag</strong> right away to tilt.</p>
+<p id="strikeHow" hidden><strong>Drag the outer ring</strong> to tilt. Click the bronze or hover and press <strong>Space</strong> to strike.</p>
+</section>
+<figure>
+<canvas id="bowl" width="960" height="960" tabindex="0" aria-describedby="how keys" aria-label="Bronze basin. Tap to drop, hold to pour, drag to tilt."></canvas>
+<figcaption class="small"><span id="count">0 pearls</span><span id="slope">0.0° tilt</span><span id="bearing">Level</span></figcaption>
+</figure>
+<section class="controls">
+<div id="strikers" hidden>
+<div class="heads" role="group" aria-label="Mallet material">
+<button aria-pressed="true" aria-keyshortcuts="1">Felt</button>
+<button aria-pressed="false" aria-keyshortcuts="2">Rubber</button>
+<button aria-pressed="false" aria-keyshortcuts="3">Wood</button>
+<button aria-pressed="false" aria-keyshortcuts="4">Metal</button>
+</div>
+<label>Strike force <output id="showForce" for="force"></output><input type="range" min="1" max="100" value="68" id="force"></label>
+</div>
+<div id="feed" class="sliders">
+<label>Drop height <output id="showHeight" for="height"></output><input type="range" min="1" max="100" value="49" id="height"></label>
+<label>Pour rate <output id="showRate" for="rate"></output><input type="range" min="2" max="96" value="52" id="rate"></label>
+</div>
+<div class="actions">
+<button id="pour" aria-keyshortcuts="Space">Hold to pour <kbd>space</kbd></button>
+<button id="strike" aria-keyshortcuts="Space" hidden>Strike <kbd>space</kbd></button>
+<button id="level" aria-keyshortcuts="L">Level</button>
+<button id="lift" aria-keyshortcuts="X" title="Lift all pearls and let the metal ring">Lift all</button>
+</div>
+<button id="study"><span class="triangle"></span><span id="studyText">Play marble study</span> <span id="time">16 s</span></button>
+<details>
+<summary>Playing notes</summary>
+<div class="notes">
+<p>In Marbles, tap high on the left, then drag halfway right. Listen for the hard rebound to soften into a bowed slide.</p>
+<p>Hold the bronze briefly to start pouring at the selected rate. Move to guide the stream and release to stop. A quick press of Space or the pour button drops one pearl at the last spot. Hold either to pour while you tilt.</p>
+<p>The shutters bend and sing as weight moves past them. <strong>Lift all</strong> to hear their decay. <strong>Stop</strong> clears the basin and silences it. Take over the study with a tap or tilt.</p>
+<p>In Mallet, start a drag outside the bronze and sweep across the basin. Release to hold the angle, then strike as the pearls roll. You can also press Space during the drag or tap the bronze with a second finger. The Strike button uses the last spot you aimed at.</p>
+<p id="keys"><strong>Keys</strong> · M switches modes. In Marbles, D drops one and Space pours. In Mallet, 1–4 choose a head and Space strikes. Arrows tilt, L levels, X lifts all, Esc stops. Use a slider’s arrows while it has focus.</p>
+</div>
+</details>
+</section>
+</main>
+<script type="module">
+import {mount} from './player.mjs'
+mount(document)
+if(document.querySelector('sonic-nav')){
+ const back=document.getElementById('pearlBack')
+ back.href='/library/?show=Sediment';back.textContent='← Library'
+ document.getElementById('composePearl').hidden=false
+}
+</script>
+</body>
+</html>

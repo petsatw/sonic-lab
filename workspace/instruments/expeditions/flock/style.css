@@ -1,0 +1,114 @@
+:host{display:block;color:#edece7;font:13px/1.4 system-ui,sans-serif}
+*{box-sizing:border-box}
+.shell{padding:17px 23px 12px;max-width:1590px;margin:auto}
+h1{font:34px/1 Georgia,serif;margin:3px 0 0;letter-spacing:-1px}
+small{color:#a6b5c5;font:10px/1.5 ui-monospace,monospace;letter-spacing:.12em;text-transform:uppercase}
+#piece{color:#efce94}
+button,select,input{font:inherit;color:inherit;border:1px solid #354353;background:#1c2836;border-radius:6px;padding:6px 9px;min-width:0}
+button,select{cursor:pointer}
+button:hover:enabled,button[aria-pressed=true]{background:#293f4d;border-color:#78b9b7}
+button:disabled,select:disabled,input:disabled{opacity:.41;cursor:default}
+button.primary,button.play{background:#aae5d5;color:#122827;font-weight:650}
+button.primary:hover:enabled,button.play:hover:enabled{background:#c8f4e9}
+button.play{min-width:77px}
+button#arm[aria-pressed=true]{background:#793845;border-color:#ed9e9f}
+input[type=number]{padding:4px 6px;width:68px;text-align:right;background:#101722;font:12px ui-monospace,monospace;appearance:textfield}
+input::-webkit-inner-spin-button{appearance:none}
+.top,.transport,.actions,.tools,.key,.row,.pitch{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.push{flex:1}.top{padding-bottom:12px;border-bottom:1px solid #2a3846}
+.transport{padding:10px 0;color:#c7d1db}
+.transport label{font-size:12px}
+#clock{font:13px ui-monospace,monospace;color:#f6cf96;min-width:67px}
+canvas{display:block;width:100%;touch-action:none;border-radius:7px;cursor:crosshair}
+#map{height:47px;cursor:pointer}
+.body{display:grid;grid-template-columns:minmax(0,1fr) 288px;gap:13px;margin-top:11px}
+.left{min-width:0;display:flex;flex-direction:column}
+.key{gap:15px;font:11px system-ui;margin:1px 0 9px}
+.key span:before{content:'●';margin-right:5px}
+#plot{height:clamp(198px,33vh,480px);flex:1;min-height:198px}
+.actions{padding:8px 0}.actions button,.tools button,.tools select{font-size:12px}
+.surface,.right{border:1px solid #2e3e4c;border-radius:9px;padding:11px;background:#17212d}
+.surface{padding:8px 10px}.tools{padding-bottom:7px}.tools b{font:18px Georgia,serif;margin-right:5px}
+#pad{height:clamp(105px,16vh,260px)}
+.right{min-width:0}
+.right select{width:100%;margin:6px 0 5px}
+#inspector{padding-top:4px}
+.row{font-size:12px;flex-wrap:nowrap;min-height:29px;gap:6px}
+.row span{min-width:72px;color:#bdcbd6}
+.row input[type=range]{padding:0;width:65px;flex:1;accent-color:#9fdbcf;margin:0}
+.row input[type=number]{width:60px}
+.row i{font:10px ui-monospace,monospace;color:#9dacbb;width:19px}
+.pitch{margin:5px 0 9px;gap:4px}
+.pitch input[type=number]{width:61px;text-align:center;padding:5px 2px}
+.pitch input:focus{outline:2px solid #f1ca8a}
+h3{font:11px ui-monospace,monospace;text-transform:uppercase;color:#aac2cc;letter-spacing:.08em;margin:11px 0 6px}
+#status{padding:9px 0 0;color:#bad3d1;min-height:28px;font-size:12px}
+#status.bad{color:#ffad99}
+p{color:#b6c7d1;line-height:1.65}
+@media(max-height:800px){.shell{padding:9px 15px}.top{padding-bottom:6px}.transport{padding:6px 0}#map{height:36px}.body{margin-top:7px}.row{min-height:26px}h1{font-size:27px}#pad{height:102px}#plot{min-height:165px}.tools{padding-bottom:4px}}
+@media(max-width:589px){.body{grid-template-columns:1fr}.shell{padding:10px}.top div{width:100%}#plot{height:clamp(160px,26vh,275px);min-height:160px;flex:none}}
+@media(min-width:590px){
+ .shell{height:100dvh;min-height:630px;display:flex;flex-direction:column}
+ .body{flex:1;min-height:0;grid-template-rows:minmax(0,1fr)}
+ .right{overflow-y:auto;scrollbar-width:thin}
+ .left{min-height:0}
+ #plot{height:0;flex:1 1 0;min-height:120px}
+ .tools,.actions,.key,.surface{flex-shrink:0}
+ #status{flex-shrink:0}
+}
+@media(min-width:590px) and (max-width:850px){
+ .shell{padding:8px;font-size:12px}
+ .body{grid-template-columns:minmax(0,1fr) 235px;gap:7px}
+ .top,.transport,.tools,.actions,.key{gap:4px}
+ .top div{display:flex;align-items:baseline;flex-direction:row-reverse;gap:10px;width:100%}
+ .top small{margin-right:auto}
+ h1{font-size:23px}
+ button,select,.actions button,.tools button,.tools select{padding:5px;font-size:11px}
+ .transport label{font-size:11px}
+ .transport input[type=number]{width:56px;padding:4px 2px}
+ button.play{min-width:54px}
+ .tools b{font-size:15px;width:100%}
+ .surface{padding:5px}
+ .key{column-gap:9px;font-size:10px}
+ .row{gap:3px;font-size:11px}
+ .row span{min-width:62px}
+ .row input[type=number]{width:56px;padding-inline:2px}
+ .right{padding:7px}
+ .pitch input[type=number]{width:50px;font-size:11px}
+ #pad{height:clamp(85px,14vh,180px)}
+}
+@media(max-height:770px){
+ .right{padding:7px 10px}.right select{padding:4px 7px;margin:3px 0}
+ .row{min-height:24px}.row input[type=number]{padding:3px 4px}
+ h3{margin:6px 0 3px}.pitch{margin-bottom:4px}
+ .pitch input[type=number]{padding:3px 1px}
+}
+[hidden]{display:none!important}
+.drawing{padding:0 0 6px}
+.tabs,.rackhead,.member,.knob{display:flex;gap:5px;align-items:center}
+.tabs button{flex:1}
+.tabs{margin:3px 0 5px}
+button[aria-pressed=true]{color:#acf5de}
+.rackhead{justify-content:space-between;margin:6px 0}
+.rackhead h3{margin:0}
+.members{position:relative;max-height:104px;overflow:auto;scrollbar-width:thin}
+.member{margin:2px 0}
+.member button:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:left;flex:1}
+.member button:last-child{width:35px}
+.knob{font-size:12px;min-height:25px;color:#c4d1de}
+.knob span{min-width:54px}
+.knob input{min-width:35px;flex:1;padding:0;margin:0;accent-color:#a1decc;cursor:ew-resize}
+.knob output{min-width:43px;text-align:right;font:11px ui-monospace,monospace;color:#bce7dc}
+.expand{width:100%;margin:6px 0;text-align:left}
+.blurb{color:#afbfce;font-size:12px;margin:2px 0 6px}
+#ensemble select{padding:5px 7px;margin:3px 0}
+.right button{padding:5px 7px;font-size:12px}
+.right{scrollbar-gutter:stable}
+#plot{background:#0d151f}
+#plot.draw{outline:1px solid #80c5b0}
+#status{padding-top:6px}
+@media(max-width:850px){.right button,.knob,.blurb{font-size:11px}.right button{padding:4px 6px}.knob{min-height:22px}}
+
+.knob input[type=number]{flex:none;width:56px;padding:3px 4px;cursor:text}
+.members .member button:first-child{padding-left:6px}
+.right{overscroll-behavior:contain}

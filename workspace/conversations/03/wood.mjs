@@ -1,9 +1,8 @@
 // Use the laboratory Arcwood voice unchanged. Each row of input is one bow,
 // cut at the finger release. Two separate strings can speak simultaneously.
+import library from '../../instruments/library.cjs'
 import fs from 'node:fs'
-const read=name=>fs.readFileSync(new URL('../../../ideation/tension/'+name,import.meta.url),'utf8')
-let arc
-Function('register',read('iowa.js')+'\n'+read('voices/17.js'))(v=>arc=v)
+const arc=library.byId('17')
 const root=44*2**(-727/1200)*7.5
 const sr=48000, L=new Float32Array(128),R=L.slice()
 for(const [i,[start,duration,ratio,light]] of JSON.parse(fs.readFileSync(0,'utf8')).entries()){

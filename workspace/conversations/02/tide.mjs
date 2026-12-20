@@ -1,11 +1,9 @@
+import library from '../../instruments/library.cjs'
 // Particle wakes change height as the water rises. A room of tuned glass
 // is excited by a finger on the lip, then by mallets on the ebb.
-import fs from 'node:fs'
 const [kind,key,str]=process.argv.slice(2), variant=+key, seconds=+str
 const air=kind==='water', root=44*2**(-727/1200)*7.5
-const path=air?'sediment/voices/25.js':'bowls/voices/04.js'
-let model
-Function('register',fs.readFileSync(new URL('../../../ideation/'+path,import.meta.url),'utf8'))(v=>model=v)
+const model=library.byId(air?'25':'04')
 const sr=24000,voice=model.create(sr,34119+variant*217)
 const s={c:[],radius:.92,pitch:1,rate:.52,rub:0,wet:1,damp:0,angle:.16,cloth:0}
 const A=new Float32Array(128),B=A.slice(),out=new Float32Array(Math.round(seconds*sr)*2)

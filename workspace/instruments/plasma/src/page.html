@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Plasma · Sonic Laboratory</title>
+<style>/*CSS*/</style></head>
+<body>
+<header>
+<div class="brand"><svg width="34" height="32" viewBox="0 0 36 32" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M2 15v3m5-9v15m5-19v17m5-12v17m5-23v15m5-9v14m5-11v5"/></svg>Sonic Laboratory <b>/</b> <span>Plasma</span></div>
+<nav><a class="performLink" href="Perform.html" title="Play Salt Embers 3">Perform</a><button id="help" aria-label="How to listen and mix" title="How to listen and mix" data-icon="help"></button><button id="ab" title="Compare the 25% reference at the same position (R)" data-icon="compare">Reference</button><div class="saveBox" id="saveBox">
+<button id="save" class="solid" data-icon="save" aria-expanded="false" aria-controls="saveOptions">Save mix</button>
+<div id="saveOptions" role="group" aria-label="Save mix options" hidden>
+<button id="saveChanges" disabled><span>Save changes</span><small id="saveTarget"></small></button>
+<button id="saveAs">Save as new mix…</button>
+</div>
+</div><button id="export" data-icon="down">Export</button></nav>
+</header>
+<div class="layout">
+<aside>
+<div class="rail"><div class="heading"><h2>Library</h2><span id="count"></span></div>
+<div id="filters"><button data-tab="All">All</button><button data-tab="Picks">Picks</button><button data-tab="Liked">Liked</button><button data-tab="Saved">Saved</button></div></div>
+<div class="resultsBar"><button id="sync" aria-live="polite">Browser only</button><button id="copyResults" title="Copy all liked sounds and saved mixes to paste into chat">Copy results</button></div>
+<div id="list" aria-label="Sound library"></div>
+<div class="railFoot"><button id="load" data-icon="upload">Import mix</button><button id="refOpen" title="Play the unedited 25% reference" data-icon="play">Plasma 25</button></div>
+<input id="file" type="file" accept=".json,application/json" hidden>
+</aside>
+<main>
+<section class="hero">
+<canvas id="field" aria-hidden="true"></canvas>
+<div class="caption">
+<div class="eyebrow"><span id="serial"></span><span id="pick"></span><span id="edited"></span></div>
+<div class="title"><h1 id="name"></h1><button id="like" aria-label="Like current sound" data-icon="heart"></button></div>
+<p id="cue"></p>
+</div>
+<div class="deck">
+<button data-icon="prev" title="Previous (←)" aria-label="Previous sound" id="prev"></button>
+<button data-icon="play" title="Play or pause (Space)" aria-label="Play" id="play"></button>
+<button data-icon="next" title="Next (→)" aria-label="Next sound" id="next"></button>
+<div id="track"><canvas id="wave"></canvas><input id="seek" type="range" min="0" max="29.99" step=".01" value="0" aria-label="Position in seconds"></div>
+<time><span id="clock">0:00</span> / 0:30</time>
+<button data-icon="repeat" title="Loop" aria-label="Loop" id="loop" class="on"></button>
+<button data-icon="volume" title="Mute" aria-label="Mute" id="mute"></button>
+<input id="volume" aria-label="Monitor volume" type="range" min="0" max="100" value="55">
+</div>
+</section>
+<section class="console">
+<div class="heading"><h2>Mix parts</h2><div class="tools"><button data-icon="undo" title="Undo last change" id="undo">Undo</button><button id="reset" data-icon="reset" title="Restore the original sound">Reset</button></div></div>
+<div class="intro" id="hint">Choose a sound to borrow from. Influence blends its part into the current sound.</div>
+<div class="grid labels"><span>Base part</span><span>Borrow from</span><span>Influence</span><span>Level / depth</span></div>
+<div id="parts"></div>
+<div class="globals">
+<label><span>Odd harmonics</span><input id="odd" type="range" min="0" max="100" step="1"><output></output></label>
+<label><span>Field speed</span><input id="speed" type="range" min="1" max="12" step=".5"><output></output></label>
+</div>
+</section>
+<footer><span id="state" role="status">Ready</span><span><kbd>Space</kbd> Play &nbsp; <kbd>←</kbd> <kbd>→</kbd> Browse &nbsp; <kbd>R</kbd> Compare</span></footer>
+</main></div>
+<dialog id="modal"><div class="heading"><h2 id="modalTitle"></h2><button id="close" aria-label="Close" data-icon="close"></button></div><div id="body"></div></dialog>
+<div id="toast" role="status" hidden></div>
+<script>
+/*DATA*/
+/*APP*/
+</script></body></html>

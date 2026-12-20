@@ -1,7 +1,7 @@
 // Sound individual strokes with the original split bridge of the Swallowtail patch.
+import library from '../../instruments/library.cjs'
 import fs from 'node:fs'
-let moth
-Function('register', fs.readFileSync(new URL('../../../ideation/tension/voices/11.js', import.meta.url),'utf8'))(voice => moth=voice)
+const moth=library.byId('11')
 const c = moth.scenes.find(v=>v.name==='Swallowtail').c
 const sr=48000, n=128, L=new Float32Array(n), R=L.slice()
 for (const [hz,major,side] of JSON.parse(fs.readFileSync(0,'utf8'))) {

@@ -2,7 +2,7 @@
 <title>Montage · Sonic Laboratory</title><link rel="stylesheet" href="style.css">
 <header><div class="brand"><svg width="28" height="24" viewBox="0 0 28 24" stroke="currentColor" stroke-width="1.8"><path d="M2 9v6m4-11v16m4-13v10m4-15v20m4-16v12m4-14v16m4-11v6"/></svg>Sonic Laboratory <i>/</i> Montage</div>
 <button id="ready">Checking instruments…</button>
-<button id="help">How to edit</button><button id="saved">Starting…</button></header>
+<button id="newScore">New arrangement</button><button id="compose" hidden>＋ Instrument</button><button id="behaviors" hidden>＋ Behavior</button><button id="deliveries" hidden>Melodies</button><button id="help">How to edit</button><button id="saved">Starting…</button></header>
 <div id="offline" role="alert" hidden>Montage is offline. Keep this tab open and run <b>Start-Montage.command</b> on your Mac. <button id="reconnect">Reconnect</button></div>
 <main><aside>
 <div class="tabs"><button id="works">All pieces</button><button id="stars" title="Favorite pieces">★ Favorites</button></div>
@@ -10,11 +10,11 @@
 <div class="asidehead">Saved passages <span id="count"></span></div>
 <div id="passages"></div>
 <div class="asidehead">My arrangements <button id="blank">＋ New</button></div>
-<div id="versions"></div>
+<div id="versions"></div><button id="trash" hidden>Trash</button>
 </aside>
 <section>
 <div class="title"><div><small id="edition">Crossings</small><h1 id="name">Opening the scores…</h1></div>
-<div class="actions"><button id="favorite">☆ Favorite piece</button><button id="expand" hidden>Expand stereo</button><button id="fork">Save as…</button><button id="wav">Export WAV ↓</button></div></div>
+<div class="actions"><button class="enlarge" id="fullScore" aria-pressed="false" title="Use the full window for tracks">⛶ Expand score</button><button id="favorite">☆ Favorite piece</button><button id="expand" hidden>Expand stereo</button><button id="fork">Save as…</button><button id="wav">Export WAV ↓</button></div></div>
 <div class="transport"><button id="back" title="Return to start">Ⅰ◀</button><button id="play">▶ Play</button>
 <div class="digits"><b id="time">0:00.000</b> <span id="total"></span></div>
 <button id="loop" title="Loop the selected interval">↻ Loop</button>
@@ -32,25 +32,107 @@
 <div class="rail"><div class="head"><button id="all">All tracks</button><button id="mode" title="Switch between range selection and moving clips">Select ⇄</button></div>
 <div class="stripe"><canvas id="ruler" height="25"></canvas><div id="cues"></div></div></div>
 <div id="rows"></div>
-<div id="empty" hidden>Copy a passage in Pieces, then come back here and choose Insert time.</div>
-<div class="rail overview"><div class="head"><small id="tracks"></small></div><canvas id="nav" height="23" title="Click or drag to navigate"></canvas></div>
+<div id="empty" hidden><h2>What do you want to play?</h2>
+<p>Play an instrument or draw a path for a group of players.</p>
+<button id="firstInstrument">＋ Add instrument</button> <button id="firstBehavior" hidden>＋ Add behavior</button><div id="starters"></div></div>
+<div class="rail overview"><div class="head"><small id="tracks"></small><button id="extendScore" title="Add empty time at the end of the arrangement">＋ Time</button></div><canvas id="nav" height="23" title="Click or drag to navigate"></canvas></div>
 </div>
 <div class="tools">
 <div class="line"><div><button id="markIn" type="button" title="Set start at the playhead (I)">In · I</button> <input id="a" aria-label="Selection start"></div><div><button id="markOut" type="button" title="Set end at the playhead (O)">Out · O</button> <input id="b" aria-label="Selection end"></div>
-<span id="scope"></span><span class="spacer"></span><span id="length"></span></div>
+<span id="scope"></span><span id="takeName"></span><button id="deleteTracks" hidden>Delete track</button><span class="spacer"></span><span id="length"></span></div>
 <div class="line">
 <button id="takeover" title="Play a selected instrument with the ensemble">Take over</button><button id="remember">Save passage</button><button id="copy">Copy</button><button id="cut">Cut</button><button id="repeat" title="Repeat immediately after this selection">Repeat</button><button id="split">Split</button><button id="clear">Silence</button><div class="divide"></div>
 <button id="insert" title="Open space across all tracks at the playhead">Insert time</button><button id="layer" title="Add a new track below the source at the playhead">Layer</button>
 <button id="replace" title="Swap the selected passage for the clipboard. On one instrument only the selected time is cleared.">Replace</button>
 <button id="seed" title="Make a new arrangement from the clipboard">New from copy</button>
 <span id="clip"></span></div>
-<div class="line"><label>Trim <input id="db" type="number" step=".5" value="0"> dB</label>
+<div class="line" id="soundLine">
+<div id="takeControls" hidden></div>
+<div id="rangeControls" hidden><label>Volume change <input id="db" type="number" step=".5" value="0"> dB</label>
 <label>Fade in <input id="fi" type="number" min="0" step=".1" placeholder="0"> s</label>
-<label>Out <input id="fo" type="number" min="0" step=".1" placeholder="0"> s</label>
-<button id="apply">Apply to range</button><span class="spacer"></span><button id="download">Export range ↓</button></div></div>
+<label>Fade out <input id="fo" type="number" min="0" step=".1" placeholder="0"> s</label>
+<button id="apply">Apply to range</button></div>
+<span id="soundTip">Select a take to change its volume and fades.</span><span class="spacer"></span><button id="download">Export range ↓</button></div></div>
 <div id="message" role="status"></div><div class="guide"><strong id="scene"></strong><span id="hint"></span></div>
 </section></main>
 <dialog id="modal"><form method="dialog"><button class="close">×</button></form><div id="body"></div></dialog>
+<dialog id="library" aria-label="Musical behaviors">
+<button class="close" aria-label="Close behaviors" id="closeLibrary">×</button>
+<small>Composition</small><h2>Musical behaviors</h2>
+<p id="behaviorInfo">Start with a path and choose how the players move along it.</p>
+<div class="mRow"><select id="behaviorStart" aria-label="Starting point"></select>
+<label>Length <input id="behaviorSeconds" type="number" min=".025" max="120" value="16" step="any"> s</label></div>
+<div id="behaviorCards"></div><p id="behaviorTip" role="status"></p></dialog>
+<dialog id="chooser" aria-label="Add instrument">
+<button id="cancelInstrument" class="close" aria-label="Close instrument library">×</button>
+<small>INSTRUMENT LIBRARY</small><h2>Add an instrument</h2>
+<div class="mRow"><input id="findSound" type="search" placeholder="Search instruments and settings" aria-label="Find instrument">
+<label>Phrase <input type="number" id="phraseLength" min=".025" max="120" step="any" value="16"> s</label></div>
+<div id="families" class="mRow"></div>
+<div id="soundList"></div><p class="quiet" id="pickerInfo"></p></dialog>
+<dialog id="melody" aria-label="Compose melody">
+ <div class="mTop">
+  <div><small id="mPiece"></small><h2 id="mName">Melody</h2></div>
+  <span class="spacer"></span><button id="mDraft" title="Save a new named draft for you or the agent to reopen">Save draft</button>
+  <button id="mExit">Back to arrangement</button>
+ </div>
+ <div class="mRow">
+  <select id="mVoice" aria-label="Melody instrument"></select>
+  <button id="mHands" hidden>Original gestures</button><button id="mOriginal">Original</button><button id="mSolo">▶ Solo</button>
+  <button id="mMix">▶ With band</button><button id="mStop">■ Stop</button>
+  <label><input type="checkbox" id="mLoop"> Loop</label>
+  <span class="spacer"></span><button id="mUndo">↶ Undo</button><button id="mRedo">Redo ↷</button>
+ </div>
+ <div id="mLab" hidden>
+  <canvas id="pad" width="400" height="300" aria-label="Play instrument at the selected pitch"></canvas>
+  <div class="soundControls">
+   <div class="mRow"><select id="mScene" aria-label="Instrument setting"></select>
+    <select id="mMethod" aria-label="Playing gesture"></select>
+    <label>Home <input id="mRoot" type="number" step="any" aria-label="Home frequency"> Hz</label>
+    <button id="mHold">Hold home</button><button id="mFill">Fill phrase</button>
+   </div>
+   <div id="parameters"></div>
+   <div class="quiet" id="toneHint"></div>
+  </div>
+ </div>
+ <div class="mPaper">
+  <div class="mRow">
+   <div class="mTools"><button id="mSelect" aria-pressed="true">Move</button><button id="mDraw">Draw</button><button id="mBend">Bend</button><button id="mShape">Force</button></div>
+   <span id="mTip"></span><span class="spacer"></span>
+   <label>Length <input id="mDuration" type="number" min=".025" max="120" step="any" aria-label="Phrase length in seconds"> s</label>
+   <button id="mExtend" title="Add up to 16 seconds of empty time">＋ Time</button>
+   <div class="mTools"><button id="mOut" title="Zoom out" aria-label="Zoom out of phrase">−</button><button id="mFit" title="Show the entire phrase">Fit</button><button id="mIn" aria-label="Zoom into phrase" title="Zoom around the selected note">＋</button></div>
+   <button class="enlarge" id="mFull" aria-pressed="false" title="Use the full window for notes">⛶ Expand score</button>
+  </div>
+  <canvas id="mPlot" aria-label="Melody contour, time runs left to right"></canvas>
+  <div id="mOverview"><canvas id="mNav" height="19" title="Click or drag to navigate the phrase" aria-label="Phrase overview"></canvas><span id="mTime"></span></div>
+  <div class="mRow" id="mInspector">
+    <label>Pitch <input type="number" aria-label="Pitch in Hz" id="mPitch" min="16" max="2400" step=".01"> Hz</label>
+    <label>From home <input type="number" aria-label="Cents from home" id="mCents" step="1"> ¢</label>
+    <label>Start <input type="number" aria-label="Start in seconds" id="mAt" step=".01"> s</label>
+    <label>Hold <input type="number" aria-label="Hold in seconds" id="mDur" step=".01"> s</label>
+    <label>Force <input type="range" id="mForce" min=".01" max="1.5" step=".01"></label>
+    <label>Vibrato <input type="range" id="mVib" min="0" max="90" step="1"></label>
+    <label><input type="checkbox" id="mJoin"> Glide</label>
+    <select id="noteTouch" hidden aria-label="Selected note gesture"></select><button id="mDelete">Delete</button>
+  </div>
+ </div>
+ <div class="mRow">
+  <button id="mRecord" title="Play a new pass on the ribbon or keyboard. Your first note replaces this draft. Undo restores it.">● Record</button><span id="mHow">Play the ribbon or use A S D F G H J K. Slide up for more force.</span>
+  <span class="spacer"></span>
+  <select id="keyMap" aria-label="Keyboard layout"><option value="mode">Home + 110¢</option><option value="chromatic">Chromatic</option></select>
+  <select id="mSnap" aria-label="Pitch guide"><option>Free</option><option>Magnetic</option><option>Guided</option></select>
+  <button id="mDown" title="Transpose the phrase down one octave">− Octave</button><button id="mUp" title="Transpose the phrase up one octave">＋ Octave</button>
+ </div>
+ <canvas id="mRibbon" aria-label="Continuous pitch ribbon"></canvas>
+ <div class="mRow">
+  <button id="mClear">Clear notes</button>
+  <button id="mFile">Export notes</button>
+  <span id="mStatus" role="status"></span>
+  <span class="spacer"></span>
+  <button id="mLayer">Add as layer</button><button id="mKeep">Replace passage</button>
+ </div>
+</dialog>
 <dialog id="stage" aria-label="Take over">
  <div class="liveHead"><div><small id="liveRange"></small><br><select id="performer" aria-label="Instrument"></select></div>
  <button id="leave">Back to arrangement</button></div>
@@ -72,18 +154,29 @@
 </dialog>
 <template id="guide">
 <h2>From a moment to a piece</h2>
-<p>Choose <b>Live</b> beside a track to play the current scene. Or drag across Silk Moth in 06, 07 or 08, or Oxide Atlas or Wax Archive in 07, and choose <b>Take over</b>. You can also select a conversation, then choose an instrument inside Take over. Tap the instrument to play freely. <b>Play along</b> captures each loop with the other tracks. Choose a take, compare it and keep it. Only the played interval is replaced. Undo returns to the previous performance.</p>
-<p>Use the star to save a <b>whole piece</b>. To collect a passage, press <b>I</b> at the start and <b>O</b> at the end while listening. Drag the gold edges on the ruler to refine your timing. <b>Save passage</b> keeps the selected music and a listening note. Click a scene name to select the whole scene. Drag the ruler for all tracks or drag a waveform for one instrument. Drag a rectangle across adjacent waveforms to select a group. Shift-click any waveform or track name to add it or take it out without changing the times. Type times for precise edges.</p>
+<p><b>Expand score</b> gives the tracks or the note grid the full window. Esc restores the previous view. Zoom with − and ＋ or pinch over the score. Drag the overview below the score to move through time. <b>Fit</b> shows the whole timeline again.</p>
+<p><b>＋ Time</b> adds empty time after the music. In Play / edit, set <b>Length</b> in seconds or add up to 16 seconds at a time, up to the next clip or two minutes per phrase. For longer pieces, select the next passage and continue on the same track.</p>
+<p>Start with <b>New arrangement</b> and choose <b>＋ Instrument</b>. Try the ribbon or A S D F G H J K, then press Record and play. Or draw directly on the timeline. Use <b>Keep phrase</b> to add it to the arrangement. Use <b>Play / edit</b> to reopen it.</p>
+<p>Home sets the center of the keyboard. A note sets the frequency of the resonator. The chamber, echoes and overtones follow their own tuning. Change the playing gesture for the whole phrase or one selected note. Hold home previews the sound while you adjust the chamber. Fill phrase writes one long note.</p>
+<p><b>＋ Behavior</b> opens a musical path in a new layer. Start with an example, draw one, or select a melody take first to use its pitches. Switch behavior to hear how the same path changes. Choose <b>＋ Player</b> to add instruments, including multiple settings of the same instrument. Share decides how often each joins in. Level controls loudness. Hear previews the configured source before it is cut into fragments.</p>
+<p>Draw two paths that overlap in time. Choose <b>Meet and exchange players</b> to bring them together. Turn on Ensemble and press Record to perform your own path with the group's sounds. <b>Details</b> opens individual pitches and grain controls.</p>
+<p>Choose <b>Original gestures</b> in Play / edit to follow the original score. Or drag across Silk Moth in 06, 07 or 08, or Oxide Atlas or Wax Archive in 07, and choose <b>Take over</b>. You can also select a conversation, then choose an instrument inside Take over. Tap the instrument to play freely. <b>Play along</b> captures each loop with the other tracks. Choose a take, compare it and keep it. Only the played interval is replaced. Undo returns to the previous performance.</p>
+<p>Use the trash icon beside a saved arrangement or passage to remove it. <b>Trash</b> below My arrangements lets you restore it later. Saved passages keep their audio even if you delete the source arrangement. Restore the source to use Find again.</p>
+<p>Use the star to save a <b>whole piece</b>. To collect a passage, press <b>I</b> at the start and <b>O</b> at the end while listening. Drag the gold edges on the ruler to refine your timing. <b>Save passage</b> keeps the selected music and a listening note. Click a scene name to select the whole scene. Click the ruler to set the playhead. Drag the ruler for all tracks or drag a waveform for one instrument, even inside a selected take. Drag a rectangle across adjacent waveforms to select a group. Shift-click any waveform or track name to add it or take it out without changing the times. Type times for precise edges.</p>
 <p>Open a saved passage by name to see and hear its tracks. Choose <b>Find</b> to revisit the original time range in context. Use its small <b>Copy</b> button to load it without leaving your current destination. Choose <b>New from copy</b> to develop it separately. Edits to a passage automatically make a new arrangement.</p>
 <p>Use <b>Focus</b> to zoom into the selected passage. <b>Fit</b> restores the full timeline. <b>Fit tracks</b> keeps more instruments in view. Turn it off to see larger waveforms and track levels.</p>
 <p><b>Audition</b> plays exactly the highlighted instruments, even if muted. <b>In context</b> plays all unmuted tracks for exactly the same time. Both ignore Solo. Switch between them to restart at the selection start. <b>Play</b> continues through the arrangement. Click the ruler to set the playhead. Turn on Loop to repeat a range. Use the lower strip to scroll when zoomed in.</p>
 <p><b>Copy</b> stays with you when switching pieces. Try <b>New from copy</b> to start from a favorite. Or open another piece, click a destination, and choose <b>Insert time</b> to make room across all tracks or <b>Layer</b> to overlap the music.</p>
 <p><b>Replace</b> swaps an all-track range for the copied music, moving later material to fit. For individual instruments it clears just those lanes for the selected time, then layers the copy at the start. A shorter copy leaves a gap. A longer one overlaps what follows.</p>
+<p><b>Click a track name</b> to select that instrument. <b>Delete track</b> removes the entire track from this arrangement. Empty tracks go immediately. If any selected track has music, you’ll be asked first. Undo restores the tracks.</p>
 <p><b>Drag a track name up or down</b> to reorder tracks. The gold line shows the drop position. Escape cancels. You can also focus a track name and press Option with ↑ or ↓. Layer adds an independent track below each copied source. If the destination has no matching track, the layer goes at the bottom.</p>
-<p><b>Drag inside a highlighted waveform</b> to move one phrase or a group together on its own tracks. The original spot becomes silent and the drop replaces the destination on those tracks. To draw a new box inside one, hold Option and drag. <b>Repeat</b> copies the group into the next interval on those tracks. With All tracks it inserts a new interval. Use <b>Layer</b> instead to keep overlapping sounds. Undo reverses the last edit.</p>
-<p><b>Cut</b> closes time for an all-track selection. On individual tracks it leaves a gap. <b>Silence</b> always leaves a gap. <b>Split</b> separates clips at the selected edges. To reorder a whole scene, click the scene name, switch Select to Move, then drag the highlighted part of the time ruler to its new position. It snaps to nearby scene starts. To move one separated clip, drag it along its lane. Double click a waveform to select the clip.</p>
-<p>Trim adds gain to the selected clips. Enter fade lengths in seconds to set new edges on each selected clip. Leave both blank to preserve existing fades. Hard cuts can click. Use short fades near cuts.</p>
+<p><b>Click a waveform</b> to select one whole take. Drag its number to move it. Drag across the waveform to select part of a take. Then drag inside that highlight to lift it out as a separate take. Option-drag draws a fresh selection. If the drop overlaps another take, both play together on separate layers. The gold grip on the ruler moves the selection too. <b>Repeat</b> copies the group into the next interval on those tracks. With All tracks it inserts a new interval. Use <b>Layer</b> instead to keep overlapping sounds. Undo reverses the last edit.</p>
+<p><b>Cut</b> closes time for an all-track selection. On individual tracks it leaves a gap. <b>Silence</b> always leaves a gap. <b>Split</b> separates clips at the selected edges. To reorder a whole scene, click the scene name, switch Select to Move, then drag the highlighted part of the time ruler to its new position. It snaps to nearby scene starts. Click the ruler with a track selected to split just that track at the playhead.</p>
+<p>Click a take to see its saved <b>Volume</b>, <b>Fade in</b> and <b>Fade out</b>. Drag a slider or type a value. The reset arrow restores the original level (0 dB) or removes one fade. A split preserves the sound at the cut. A partial fade shows only the time in this take. Editing its duration creates a new fade from that edge.</p>
+<p>For a range, <b>Volume change</b> adds or subtracts decibels. Leave a fade blank to keep it or type 0 to remove it. Apply to range separates the selection and adjusts each selected part.</p>
 <p>Track M and S mute or solo for playback and export. The number on each track adjusts dB. Waveforms are scaled per instrument for visibility.</p>
+<p><b>Play / edit</b> opens notes for your own phrases, the three melodic parts in A Copy of a Copy and mapped Silk Moth plucks. Replaying edited plucks can change the original tails and bowing. Drag a time range first or open the phrase at the playhead. <b>＋ Instrument</b> starts a blank line. Record with the ribbon or keys, or draw a note. In Home + 110¢, S is home and D is 110 cents above it. Chromatic gives you 12 equal steps per octave from your chosen home. Free leaves the ribbon and drawing unsnapped.</p>
+<p><b>Solo</b> plays the line. <b>With band</b> plays it in place of the selected track. <b>Original</b> plays the existing arrangement. <b>Save draft</b> leaves the piece untouched. <b>Add as layer</b> keeps both parts and <b>Replace passage</b> changes only that track in the displayed time range.</p>
 <p>When a piece finishes verification, <b>Expand stereo</b> can open its stereo clips into the original instruments inside a saved edit. All trims, cuts and fades carry over.</p>
 <p>Changes to a source create a new local arrangement automatically. Save as makes a separate version. Space plays or pauses. Standard Copy, Cut, Paste and Undo shortcuts work outside text fields. Paste inserts and Shift Paste layers.</p>
 </template><script type="module" src="app.mjs"></script></html>
